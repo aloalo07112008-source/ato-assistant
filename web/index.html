@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATO Tax Assistant v2 — Local-First · Antigravity</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-logo">ATO</div>
+      <div>
+        <h1>ATO Tax Assistant <span id="modeBadge" class="badge badge-accent">v2 · Local-First · TOTP · Antigravity</span></h1>
+        <p class="subtitle">Personal Australian Tax Records &amp; myTax Checklist (1 Jul – 30 Jun) · 0-Token Local Engine · Never logs into myGov/myTax</p>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="control-group">
+        <label for="profileSelect">Profile / Folder</label>
+        <div class="inline-row">
+          <select id="profileSelect"></select>
+          <button id="btnNewProfile" class="btn btn-sm btn-ghost" title="Create a new profile folder">+ Profile</button>
+        </div>
+      </div>
+      <div class="control-group">
+        <label for="fySelect">Financial Year</label>
+        <div class="inline-row">
+          <select id="fySelect"></select>
+          <button id="btnNewYear" class="btn btn-sm btn-ghost" title="Add a new Australian Financial Year">+ Year</button>
+          <span id="fyRuleBadge" class="badge badge-danger">Unverified</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="legal-banner">
+    <strong>Legal Disclaimer:</strong> Personal record-keeping, calculation helper, and myTax checklist only — <strong>NOT tax advice</strong>. You remain responsible for your myTax lodgement; consult a Registered Tax Agent or the ATO for complex matters.
+  </div>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="upload">1. Upload &amp; Queue <span id="badgeQueue" class="pill">0</span></button>
+    <button class="tab" data-tab="review">2. Split Review</button>
+    <button class="tab" data-tab="mytax">3. myTax Guide &amp; Evidence</button>
+    <button class="tab" data-tab="vault">4. External Vault (Tier 3)</button>
+    <button class="tab" data-tab="rules">5. ATO Rules, Backups &amp; Audit</button>
+  </nav>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <main class="container">
+    <!-- TAB 1: UPLOAD & QUEUE -->
+    <section id="tab-upload" class="tab-panel active">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Upload Documents (Pre-select type to cut 80–95% of tokens)</h2>
+            <p class="muted">SHA-256 deduplication · Image blur/lighting check · Local text &amp; FlateDecode PDF reader (0 tokens) · Raw files with TFN/BSB are encrypted into the External Vault outside workspace.</p>
+          </div>
+        </div>
+
+        <div class="doc-type-grid" id="docTypeCards">
+          <button class="type-card active" data-doctype="payslip" data-cat="INCOME">
+            <span class="type-title">Payslip (Income)</span>
+            <span class="type-sub">Income · Gross − Tax = Net · Auto-isolates TFN/BSB</span>
+          </button>
+          <button class="type-card" data-doctype="receipt_expense" data-cat="D5">
+            <span class="type-title">Receipt / Expense</span>
+            <span class="type-sub">D3 · D4 · D5 · D9 · Depreciation &amp; GST Treatment</span>
+          </button>
+          <button class="type-card" data-doctype="car_d1" data-cat="D1">
+            <span class="type-title">Car Expenses (D1)</span>
+            <span class="type-sub">Cents/km (5,000 km cap) OR 12-Week Logbook</span>
+          </button>
+          <button class="type-card" data-doctype="wfh_d5" data-cat="D5">
+            <span class="type-title">Working From Home (WFH)</span>
+            <span class="type-sub">D5 Fixed rate per actual hour</span>
+          </button>
+          <button class="type-card type-card-secret" data-doctype="passport" data-cat="CONFIDENTIAL">
+            <span class="type-title">Passport / Identity</span>
+            <span class="type-sub">Tier 3 · External DPAPI+AES-256 Vault</span>
+          </button>
+        </div>
+
+        <div id="expenseCatPicker" class="sub-picker hidden">
+          <label for="expenseCategorySelect">Select ATO Category for this receipt:</label>
+          <select id="expenseCategorySelect">
+            <option value="D5">D5 — Other work-related expenses (Equipment, phone, internet...)</option>
+            <option value="D3">D3 — Work-related clothing, uniforms, protective gear &amp; laundry</option>
+            <option value="D4">D4 — Work-related self-education expenses</option>
+            <option value="D9">D9 — Gifts or donations (DGR charity, $2 or more)</option>
+          </select>
+        </div>
+
+        <div id="dropZone" class="dropzone">
+          <input type="file" id="fileInput" multiple accept=".jpg,.jpeg,.png,.bmp,.webp,.pdf,.txt,.csv" />
+          <p class="dropzone-title">Drag &amp; drop files here or click to browse</p>
+          <p class="muted">Supports JPG, PNG, PDF (text &amp; FlateDecode), TXT, CSV · Demo files available in <code>samples/</code></p>
+        </div>
+
+        <div id="qualityAlert" class="alert alert-warning hidden"></div>
+        <div id="vaultRequiredAlert" class="alert alert-danger hidden"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Documents in <span id="queueFyTitle">FY2025-26</span></h2>
+          <div class="filter-bar">
+            <button class="btn btn-sm btn-filter active" data-filter="all">Active</button>
+            <button class="btn btn-sm btn-filter" data-filter="needs_verification">Tier 2: Needs Verification</button>
+            <button class="btn btn-sm btn-filter" data-filter="pending_review">Pending Review</button>
+            <button class="btn btn-sm btn-filter" data-filter="approved">Tier 1: Approved</button>
+            <button class="btn btn-sm btn-filter" data-filter="discarded">Discarded (Undo)</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Status / Tier</th>
+                <th>ATO Item</th>
+                <th>Date</th>
+                <th>Standardised Filename</th>
+                <th>Calculated (AUD)</th>
+                <th>Flags</th>
+                <th>Tokens</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="recordsTbody">
+              <tr><td colspan="8" class="empty-cell">No documents uploaded for this financial year yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 2-COLUMN REVIEW -->
+    <section id="tab-review" class="tab-panel">
+      <div id="reviewEmpty" class="card empty-state">
+        <h2>Select a document from Tab 1 to review</h2>
+        <p class="muted">Split-screen review: original (or redacted) document on the left, extracted fields, ATO calculation formula, depreciation schedule, and alert flags on the right.</p>
+      </div>
+
+      <div id="reviewSplit" class="review-split hidden">
+        <div class="card review-left">
+          <div class="card-header">
+            <div>
+              <h3>Document Preview</h3>
+              <p id="revOriginalName" class="muted mono"></p>
+            </div>
+            <span id="revTierBadge" class="badge"></span>
+          </div>
+          <div id="revPreviewBox" class="preview-box"></div>
+
+          <div class="ai-assist-box">
+            <h4>AI Extraction Assist (Only needed for scanned/image-only files)</h4>
+            <div class="inline-row wrap">
+              <button id="btnCopyAgyPrompt" class="btn btn-primary btn-sm">Copy Short Prompt for Antigravity (0 API Key)</button>
+              <button id="btnGeminiExtract" class="btn btn-ghost btn-sm">Extract 1-Shot via Gemini Flash</button>
+            </div>
+            <div class="inline-row mt-8">
+              <input id="geminiKeyInput" type="password" placeholder="Optional: Paste GEMINI_API_KEY (saved locally in browser)" />
+            </div>
+            <p class="muted small mt-4">Antigravity uses the <code>ato-extract</code> skill to read ONLY this single file + 1 template JSON.</p>
+          </div>
+        </div>
+
+        <div class="card review-right">
+          <div class="card-header">
+            <div>
+              <h3>Extracted Data &amp; Deterministic ATO Calculation</h3>
+              <p id="revExtractMeta" class="muted small"></p>
+            </div>
+            <div class="inline-row">
+              <select id="revAtoCat" class="input-sm">
+                <option value="INCOME">INCOME (Salary &amp; Wages)</option>
+                <option value="D1">D1 (Car)</option>
+                <option value="D3">D3 (Clothing)</option>
+                <option value="D4">D4 (Self-Education)</option>
+                <option value="D5">D5 (Other / WFH)</option>
+                <option value="D9">D9 (Donations)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="revSensitiveNotice" class="alert alert-success hidden">
+            <strong>Hard Isolation Active:</strong> Raw original containing TFN/BSB/Passport was encrypted into the External Vault outside this workspace; only a redacted copy is stored here.
+          </div>
+
+          <div id="revCalcBox" class="calc-box">
+            <div class="calc-label">Calculated Result (100% deterministic code using ATO FY rules):</div>
+            <div id="revCalcValue" class="calc-value">—</div>
+            <div id="revCalcFormula" class="calc-formula"></div>
+            <div id="revDepSchedule" class="mt-8 hidden"></div>
+          </div>
+
+          <div id="revFieldsForm" class="fields-grid"></div>
+
+          <div class="flags-section">
+            <h4>Alert Flags (<span id="revFlagCount">0</span>)</h4>
+            <p class="muted small">Every flag must be marked Resolved with a reason before approval.</p>
+            <div id="revFlagsList"></div>
+          </div>
+
+          <div class="review-actions">
+            <button id="btnSaveDraft" class="btn btn-ghost">Save Draft &amp; Recalculate</button>
+            <button id="btnApproveRecord" class="btn btn-success">Approve to Tier 1</button>
+            <button id="btnDiscardRecord" class="btn btn-danger">Discard (Undoable)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: MYTAX GUIDE & EVIDENCE -->
+    <section id="tab-mytax" class="tab-panel">
+      <div id="mytaxReadyBanner" class="alert"></div>
+      <div id="substantiationBanner" class="alert alert-warning hidden">
+        <strong>ATO $300 Total Work-Related Expense Substantiation Rule Triggered:</strong> Your approved work-related claims (D1 + D3 + D4 + D5) exceed <strong>$300 AUD</strong>. Under ATO rules, you must hold written evidence (receipts, logs, or diaries) for <strong>ALL</strong> claims, not just the portion over $300.
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">Total Gross Income (Approved)</span>
+          <strong id="statGross" class="stat-value">$0.00</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Total PAYG Tax Withheld</span>
+          <strong id="statTax" class="stat-value">$0.00</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Total Deductions D1–D9 (Approved)</span>
+          <strong id="statDed" class="stat-value text-success">$0.00</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Substantiation Diaries Saved</span>
+          <strong id="statEvidence" class="stat-value">0</strong>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Work-Related myTax Sections (Receipt-Backed)</h2>
+            <p class="muted">Aggregates <strong>Approved (Tier 1)</strong> records only. Tick off each section once entered into myTax.</p>
+          </div>
+          <button id="btnExportPackage" class="btn btn-primary">Export CSV + Tier-1 Receipts + Diaries (.ZIP)</button>
+        </div>
+        <div id="exportResultBox" class="alert alert-success hidden"></div>
+        <div id="mytaxCards" class="mytax-grid"></div>
+      </div>
+
+      <!-- EXTENDED MYTAX CHECKLIST -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Extended myTax Checklist (Non-Receipt &amp; Pre-Fill Sections)</h2>
+            <p class="muted">A complete Australian tax return also covers pre-filled and non-receipt items below. Track and verify each section before lodging myTax.</p>
+          </div>
+        </div>
+        <div id="otherMyTaxList" class="mytax-grid"></div>
+      </div>
+
+      <!-- MULTI-YEAR SUBSTANTIATION EVIDENCE BUILDER -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Multi-Year Substantiation Evidence Builder (5-Year ATO Audit Trail)</h2>
+            <p class="muted">Attach structured evidence to defend work-use percentages (e.g. 60% internet/phone) or car business use 3–5 years later. Exported automatically inside your ZIP package.</p>
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="vault-box">
+            <h3>Add 4-Week Representative Usage Diary (Phone / Internet / Equipment)</h3>
+            <div class="fields-grid">
+              <div class="field-item"><label>Title / Asset</label><input id="evDiaryTitle" type="text" placeholder="e.g. Telstra NBN 4-Week Usage Diary" /></div>
+              <div class="field-item"><label>Unit</label><input id="evDiaryUnit" type="text" value="hours" /></div>
+              <div class="field-item"><label>4-Week Start Date</label><input id="evDiaryStart" type="date" /></div>
+              <div class="field-item"><label>4-Week End Date</label><input id="evDiaryEnd" type="date" /></div>
+              <div class="field-item"><label>Work Usage (units)</label><input id="evDiaryWork" type="number" step="any" placeholder="e.g. 96" /></div>
+              <div class="field-item"><label>Personal Usage (units)</label><input id="evDiaryPersonal" type="number" step="any" placeholder="e.g. 64" /></div>
+            </div>
+            <textarea id="evDiaryNotes" class="mt-8" rows="2" placeholder="Describe work vs personal usage pattern (e.g., WFH 3 days/week, video calls, cloud builds)..."></textarea>
+            <button id="btnSaveDiary" class="btn btn-primary btn-sm mt-8">Save 4-Week Diary</button>
+          </div>
+
+          <div class="vault-box">
+            <h3>Add 12-Week Car Logbook Summary (Valid up to 5 Years)</h3>
+            <div class="fields-grid">
+              <div class="field-item"><label>Vehicle / Rego</label><input id="evLbTitle" type="text" placeholder="e.g. Mazda 3 (ABC-123)" /></div>
+              <div class="field-item"><label>12-Week Start Date</label><input id="evLbStart" type="date" /></div>
+              <div class="field-item"><label>12-Week End Date</label><input id="evLbEnd" type="date" /></div>
+              <div class="field-item"><label>Odometer Start (km)</label><input id="evLbOdoStart" type="number" step="any" placeholder="e.g. 42000" /></div>
+              <div class="field-item"><label>Odometer End (km)</label><input id="evLbOdoEnd" type="number" step="any" placeholder="e.g. 46500" /></div>
+              <div class="field-item"><label>Business Kilometres (km)</label><input id="evLbBizKm" type="number" step="any" placeholder="e.g. 2700" /></div>
+            </div>
+            <textarea id="evLbNotes" class="mt-8" rows="2" placeholder="Note trips logged (client visits, site inspections; excludes normal home-to-work commuting)..."></textarea>
+            <button id="btnSaveLogbook" class="btn btn-primary btn-sm mt-8">Save 12-Week Car Logbook</button>
+          </div>
+        </div>
+        <div id="evidenceList" class="mt-16"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: EXTERNAL CONFIDENTIAL VAULT -->
+    <section id="tab-vault" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>External Confidential Vault — Tier 3 (Physically Outside Workspace)</h2>
+            <p class="muted"><strong>Location:</strong> <code id="vaultPathDisplay">—</code> · <span id="vaultIsoBadge" class="badge badge-success">Isolated Outside Workspace</span></p>
+            <p id="vaultCryptoNote" class="muted small mt-4">Dual-layer cryptography: <strong>Master Passphrase (≥ 12 chars, 200k PBKDF2)</strong> + <strong>AES-256-CBC/HMAC-SHA256</strong> + <strong>Windows DPAPI (bound to your Windows login)</strong> + <strong>RFC 6238 6-digit TOTP</strong>.</p>
+          </div>
+          <span id="vaultStatusBadge" class="badge"></span>
+        </div>
+
+        <div id="vaultSecurityModelNote" class="alert alert-info small">
+          <strong>Honest Security Model:</strong> Copying this folder to a USB stick on another PC cannot decrypt your vault because files are wrapped with Windows DPAPI + your ≥ 12-char Passphrase + TOTP. The 5-minute failed-attempt cooldown is a UI safeguard only; real offline protection comes from your Passphrase + DPAPI + TOTP.
+        </div>
+
+        <div id="vaultSetupBox" class="vault-box hidden">
+          <h3>Initialise Hardened External Vault</h3>
+          <div class="fields-grid">
+            <div class="field-item">
+              <label>Strong Master Passphrase (minimum 12 characters)</label>
+              <input id="setupPassphrase" type="password" placeholder="e.g. Correct-Horse-Battery-Tax2026!" />
+            </div>
+          </div>
+          <button id="btnSetupVault" class="btn btn-primary mt-8">Generate TOTP Secret &amp; Initialise External Vault</button>
+        </div>
+
+        <div id="totpSetupSecretBox" class="alert alert-warning hidden mt-8"></div>
+
+        <div id="vaultAuthBox" class="vault-box hidden">
+          <h3>Re-authenticate (Passphrase + 6-Digit TOTP / Recovery Code)</h3>
+          <div class="fields-grid">
+            <div class="field-item">
+              <label>Master Passphrase</label>
+              <input id="authPassphrase" type="password" />
+            </div>
+            <div class="field-item">
+              <label>6-Digit TOTP (Authenticator App) or Recovery Code</label>
+              <input id="authTotp" type="text" placeholder="e.g. 482910" />
+            </div>
+            <div class="field-item">
+              <label>Access Reason (logged to audit trail)</label>
+              <input id="authReason" type="text" value="View / update personal identity details" />
+            </div>
+          </div>
+          <div class="inline-row mt-8">
+            <button id="btnUnlockVault" class="btn btn-primary">Unlock External Vault</button>
+            <button id="btnLockVault" class="btn btn-danger">Lock Now</button>
+          </div>
+        </div>
+
+        <div class="mt-16">
+          <h3>Available Field Placeholders in Lightweight Index (<code>_index.json</code>)</h3>
+          <p class="muted small">AI can only see the <strong>field names</strong> below — never raw values.</p>
+          <div id="vaultIndexFields" class="chip-list"></div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <h3>Store / Update Passport &amp; TFN in External Vault</h3>
+          <p class="muted small">Encrypted with DPAPI + AES-256 outside the workspace. Enter Passphrase + current 6-digit TOTP above to save or decrypt.</p>
+          <div class="fields-grid">
+            <div class="field-item"><label>Passport Full Name (<code>passport.full_name</code>)</label><input id="vpFullName" type="text" /></div>
+            <div class="field-item"><label>Passport Number (<code>passport.passport_number</code>)</label><input id="vpNumber" type="text" /></div>
+            <div class="field-item"><label>Nationality (<code>passport.nationality</code>)</label><input id="vpNat" type="text" /></div>
+            <div class="field-item"><label>Date of Birth (<code>passport.date_of_birth</code>)</label><input id="vpDob" type="text" placeholder="YYYY-MM-DD" /></div>
+            <div class="field-item"><label>Expiry Date (<code>passport.expiry_date</code>)</label><input id="vpExp" type="text" placeholder="YYYY-MM-DD" /></div>
+            <div class="field-item"><label>Tax File Number (<code>tfn_mygov.tfn</code>)</label><input id="vtTfn" type="password" placeholder="9 digits" /></div>
+            <div class="field-item"><label>Refund BSB / Account (<code>tfn_mygov.bank_account</code>)</label><input id="vtBank" type="text" /></div>
+          </div>
+          <div class="inline-row mt-8">
+            <button id="btnSaveConfidential" class="btn btn-primary">Encrypt &amp; Save</button>
+            <button id="btnReadConfidential" class="btn btn-ghost">Decrypt to View</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Authorised Local Auto-Fill from External Passport Vault (0 AI Tokens)</h3>
+          <p class="muted small">Use placeholders in forms/prompts. Local code verifies your Passphrase + TOTP permission and fills real values locally — AI never sees them.</p>
+          <textarea id="placeholderInput" rows="7">Taxpayer Full Name: {{passport.full_name}}
+Passport Number: {{passport.passport_number}}
+Nationality: {{passport.nationality}}
+Date of Birth: {{passport.date_of_birth}}
+TFN Reference (local only): {{tfn_mygov.tfn}}</textarea>
+          <button id="btnFillPassport" class="btn btn-success mt-8">Authorise Access &amp; Fill Locally</button>
+          <div id="filledOutputBox" class="preview-text mt-8 hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: ATO RULES, BACKUPS & AUDIT LOG -->
+    <section id="tab-rules" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>ATO Financial Year Rules (Verification Checklist Required)</h2>
+            <p class="muted">Complete the 3-point ATO verification checklist before confirming a year's rates so numbers are never blindly unlocked.</p>
+          </div>
+        </div>
+        <div id="rulesList" class="rules-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Profile Backups &amp; Snapshot Restore</h2>
+            <p class="muted">All JSON writes use atomic replacement. Create manual snapshots anytime or restore an earlier state safely (auto-takes a pre-restore safety snapshot).</p>
+          </div>
+          <div class="inline-row">
+            <button id="btnCreateBackup" class="btn btn-primary btn-sm">Create Backup Snapshot Now</button>
+            <button id="btnImportBackup" class="btn btn-ghost btn-sm hidden">Import Backup (.json)</button>
+            <input type="file" id="importBackupInput" accept=".json" class="hidden" />
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>Snapshot File</th><th>Created (UTC)</th><th>Size</th><th>Action</th></tr>
+            </thead>
+            <tbody id="backupsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Audit Log &amp; Security Alerts (<code>audit.log.jsonl</code>)</h2>
+          <button id="btnRefreshAudit" class="btn btn-sm btn-ghost">Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>Timestamp (UTC)</th><th>Action</th><th>Target</th><th>Details</th></tr>
+            </thead>
+            <tbody id="auditTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/browser-engine.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
