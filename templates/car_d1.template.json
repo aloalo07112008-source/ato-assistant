@@ -1,0 +1,16 @@
+{
+  "doc_type": "car_d1",
+  "ato_category": "D1",
+  "naming_pattern": "{date}__D1__{description}__{kilometres}km__pending.{ext}",
+  "instruction_short": "Extract date, method (cents_per_km or logbook), trip purpose, eligible work kilometres, and/or logbook running costs & business %. Leave missing fields null.",
+  "required_fields": ["date", "description", "kilometres"],
+  "fields": {
+    "date": { "type": "date", "format": "YYYY-MM-DD", "label": "Log / Period Date" },
+    "method": { "type": "select", "options": ["cents_per_km", "logbook"], "default": "cents_per_km", "label": "D1 Claim Method" },
+    "description": { "type": "string", "label": "Trip Purpose / Car Description" },
+    "kilometres": { "type": "number", "label": "Work Kilometres (Cents/km, max 5,000 km)" },
+    "logbook_business_use_percent": { "type": "number", "label": "Logbook Business Use % (12-week logbook)" },
+    "logbook_total_running_costs": { "type": "number", "label": "Total Annual Car Running Costs (AUD, Logbook)" },
+    "vehicle_rego": { "type": "string", "label": "Vehicle Registration (optional)" }
+  }
+}

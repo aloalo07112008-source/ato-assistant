@@ -1,0 +1,13 @@
+{
+  "doc_type": "wfh_d5",
+  "ato_category": "D5",
+  "naming_pattern": "{date}__D5-WFH__{period_label}__{wfh_hours}h__pending.{ext}",
+  "instruction_short": "Extract actual working-from-home hours from the timesheet/diary and period end date. Leave missing fields null.",
+  "required_fields": ["date", "period_label", "wfh_hours"],
+  "fields": {
+    "date": { "type": "date", "format": "YYYY-MM-DD", "label": "Log End Date" },
+    "period_label": { "type": "string", "label": "Period (e.g., Q1 FY2025-26)" },
+    "wfh_hours": { "type": "number", "label": "Actual WFH Hours" },
+    "has_supporting_bill": { "type": "boolean", "default": true, "label": "At least 1 utility/internet bill kept?" }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "doc_type": "passport",
+  "ato_category": "CONFIDENTIAL",
+  "storage_tier": "confidential/passport",
+  "naming_pattern": "{date}__CONFIDENTIAL__passport.{ext}",
+  "instruction_short": "CONFIDENTIAL: Extract once into encrypted confidential/passport/. Never write raw values to standard records; use placeholders {{passport.full_name}}, {{passport.passport_number}} instead.",
+  "required_fields": ["full_name", "passport_number", "nationality", "date_of_birth", "expiry_date"],
+  "fields": {
+    "full_name": { "type": "string", "label": "Full Name (as on Passport)" },
+    "passport_number": { "type": "string", "label": "Passport Number" },
+    "nationality": { "type": "string", "label": "Nationality" },
+    "date_of_birth": { "type": "date", "format": "YYYY-MM-DD", "label": "Date of Birth" },
+    "expiry_date": { "type": "date", "format": "YYYY-MM-DD", "label": "Expiry Date" }
+  }
+}

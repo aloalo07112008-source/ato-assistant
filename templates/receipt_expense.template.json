@@ -1,0 +1,26 @@
+{
+  "doc_type": "receipt_expense",
+  "ato_category": "D5",
+  "allowed_categories": ["D3", "D4", "D5", "D9"],
+  "naming_pattern": "{date}__{ato_category}__{supplier_name}__{total_amount}__pending.{ext}",
+  "instruction_short": "Extract only the listed fields from the invoice/receipt. Never guess; leave missing fields null. Capture GST amount, GST treatment, currency, and asset details accurately.",
+  "required_fields": ["date", "supplier_name", "total_amount", "currency"],
+  "fields": {
+    "date": { "type": "date", "format": "YYYY-MM-DD", "label": "Invoice / Receipt Date" },
+    "supplier_name": { "type": "string", "label": "Supplier / Organisation" },
+    "abn": { "type": "string", "label": "ABN (11 digits)" },
+    "description": { "type": "string", "label": "Expense Description" },
+    "total_amount": { "type": "number", "label": "Total Amount" },
+    "gst_amount": { "type": "number", "label": "GST Included (if any)" },
+    "gst_treatment": { "type": "select", "options": ["standard_gst", "mixed_gst", "gst_free"], "default": "standard_gst", "label": "GST Treatment (prevents false alarms)" },
+    "currency": { "type": "string", "default": "AUD", "label": "Currency (AUD/USD/...)" },
+    "exchange_rate": { "type": "number", "default": 1.0, "label": "Exchange Rate to AUD" },
+    "work_use_percent": { "type": "number", "default": 100, "label": "Work-Related Use (%)" },
+    "is_asset": { "type": "boolean", "default": false, "label": "Depreciating Asset / Equipment?" },
+    "part_of_set_over_300": { "type": "boolean", "default": false, "label": "Part of a Set > $300 AUD?" },
+    "substantially_identical_over_300": { "type": "boolean", "default": false, "label": "Identical Items Totalling > $300?" },
+    "depreciation_method": { "type": "select", "options": ["diminishing_value", "prime_cost"], "default": "diminishing_value", "label": "ATO Depreciation Method" },
+    "asset_effective_life_years": { "type": "number", "label": "Effective Life (Yrs: Laptop=2, Monitor=4, Chair=10)" },
+    "is_dgr": { "type": "boolean", "default": false, "label": "Registered DGR Charity (for D9)" }
+  }
+}

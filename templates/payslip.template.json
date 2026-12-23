@@ -1,0 +1,20 @@
+{
+  "doc_type": "payslip",
+  "ato_category": "INCOME",
+  "naming_pattern": "{date}__INCOME__{employer}__{gross_pay}__pending.{ext}",
+  "instruction_short": "Extract only the listed fields from the payslip. Never guess; leave unreadable/missing fields as null. Never copy TFN or bank details into standard fields (set sensitive_redacted = true).",
+  "required_fields": ["date", "employer_name", "gross_pay", "tax_withheld", "net_pay"],
+  "fields": {
+    "date": { "type": "date", "format": "YYYY-MM-DD", "label": "Pay Date" },
+    "pay_period_start": { "type": "date", "format": "YYYY-MM-DD", "label": "Pay Period Start" },
+    "pay_period_end": { "type": "date", "format": "YYYY-MM-DD", "label": "Pay Period End" },
+    "employer_name": { "type": "string", "label": "Employer Name" },
+    "abn": { "type": "string", "label": "Employer ABN (11 digits)" },
+    "gross_pay": { "type": "number", "label": "Gross Pay (AUD)" },
+    "tax_withheld": { "type": "number", "label": "PAYG Tax Withheld (AUD)" },
+    "net_pay": { "type": "number", "label": "Net Pay (AUD)" },
+    "superannuation": { "type": "number", "label": "Superannuation (AUD)" },
+    "ytd_gross": { "type": "number", "label": "YTD Gross (AUD)" },
+    "ytd_tax": { "type": "number", "label": "YTD Tax Withheld (AUD)" }
+  }
+}
