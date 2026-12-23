@@ -29,6 +29,27 @@
       fields: ["Gross payments", "Total tax withheld"],
       keep_records: "Keep payslips and reconcile against your Tax Ready Income Statement in myGov for 5 years."
     },
+    BANK_DIVIDENDS: {
+      section: "Interest (Item 10) & Dividends (Item 11)",
+      question: "Did you earn Australian bank interest or share dividends?",
+      checkbox_when_has_data: "Yes",
+      fields: ["Gross interest (10L)", "Unfranked (11S)", "Franked (11T)", "Franking credits (11U)", "TFN withheld"],
+      keep_records: "Keep annual bank interest summaries and share registry dividend statements for 5 years."
+    },
+    ESS: {
+      section: "Employee Share Schemes — ESS (Item 12)",
+      question: "Did you receive discount income under an Employee Share Scheme?",
+      checkbox_when_has_data: "Yes",
+      fields: ["Discount from taxed-upfront or tax-deferred schemes (12D–12G)", "TFN amounts withheld (12C)"],
+      keep_records: "Keep employer ESS statements and vesting/grant notices for 5 years after disposal."
+    },
+    SOLE_TRADER: {
+      section: "Business / Sole Trader (ABN) & Gig Economy (Items 14–16)",
+      question: "Did you earn income as a sole trader, freelancer, or gig economy driver/contractor?",
+      checkbox_when_has_data: "Yes",
+      fields: ["Gross business income", "Business expenses", "Net business income or loss", "PSI / Non-commercial loss tests"],
+      keep_records: "Keep all ABN invoices, platform summaries, BAS lodgements, and business expense receipts for 5 years."
+    },
     TRUST_FUND: {
       section: "Managed funds & Trust distributions (Item 13)",
       question: "Did you receive distributions from a managed fund, ETF, or family/unit trust?",
@@ -164,6 +185,12 @@
         gst_tolerance_aud: 0.05,
         cgt_discount_rate: 0.50,
         fito_no_calc_limit_aud: 1000.0,
+        medicare_levy_rate: 0.02,
+        mls_single_threshold_aud: 101000,
+        mls_tier2_threshold_aud: 118000,
+        mls_tier3_threshold_aud: 158000,
+        help_min_threshold_aud: 67000,
+        gst_registration_threshold_aud: 75000,
         record_keeping_years: 5
       },
       mytax_mapping: FULL_MYTAX_MAPPING
@@ -187,6 +214,12 @@
         gst_tolerance_aud: 0.05,
         cgt_discount_rate: 0.50,
         fito_no_calc_limit_aud: 1000.0,
+        medicare_levy_rate: 0.02,
+        mls_single_threshold_aud: 97000,
+        mls_tier2_threshold_aud: 113000,
+        mls_tier3_threshold_aud: 151000,
+        help_min_threshold_aud: 54435,
+        gst_registration_threshold_aud: 75000,
         record_keeping_years: 5
       },
       mytax_mapping: FULL_MYTAX_MAPPING
@@ -330,6 +363,53 @@
         exchange_rate: { type: "number", label: "ATO Exchange Rate to AUD" },
         gross_foreign_amount: { type: "number", label: "Gross Foreign Income (Original Currency)" },
         foreign_tax_paid_amount: { type: "number", default: 0, label: "Foreign Tax Withheld / Paid (Original Currency)" }
+      }
+    },
+    sole_trader: {
+      doc_type: "sole_trader",
+      ato_category: "SOLE_TRADER",
+      required_fields: ["date", "business_name", "gross_business_income_aud"],
+      fields: {
+        date: { type: "date", format: "YYYY-MM-DD", label: "Period / Statement End Date" },
+        business_name: { type: "string", label: "Business / Trading Name (or Gig Platform)" },
+        abn: { type: "string", label: "Your ABN (11 digits)" },
+        business_type: { type: "select", options: ["freelance_consulting", "gig_economy_uber_delivery", "trades_services", "ecommerce_retail"], default: "freelance_consulting", label: "Business / Activity Type" },
+        gross_business_income_aud: { type: "number", label: "Gross Business Income (Excl. GST if GST-reg, AUD)" },
+        cost_of_sales_aud: { type: "number", default: 0, label: "Cost of Sales / Purchases (AUD)" },
+        business_expenses_aud: { type: "number", default: 0, label: "General Operating Expenses (Software, Ins, Phone, AUD)" },
+        motor_vehicle_business_aud: { type: "number", default: 0, label: "Business Motor Vehicle Expenses (AUD)" },
+        home_office_business_aud: { type: "number", default: 0, label: "Home Office / Occupancy Business Portion (AUD)" },
+        gst_registered: { type: "boolean", default: false, label: "Registered for GST?" },
+        psi_applies: { type: "boolean", default: false, label: "Personal Services Income (PSI) Rules Apply?" }
+      }
+    },
+    bank_dividends: {
+      doc_type: "bank_dividends",
+      ato_category: "BANK_DIVIDENDS",
+      required_fields: ["date", "institution_or_company"],
+      fields: {
+        date: { type: "date", format: "YYYY-MM-DD", label: "Statement / Payment Date" },
+        institution_or_company: { type: "string", label: "Bank / ASX Company / Registry Name" },
+        statement_type: { type: "select", options: ["bank_interest", "share_dividends"], default: "bank_interest", label: "Statement Type" },
+        ownership_percent: { type: "number", default: 100, label: "Your Ownership Share (% — e.g. 50% for joint)" },
+        gross_interest_aud: { type: "number", default: 0, label: "Gross Australian Bank Interest (Item 10, AUD)" },
+        unfranked_dividends_aud: { type: "number", default: 0, label: "Unfranked Dividends (Item 11S, AUD)" },
+        franked_dividends_aud: { type: "number", default: 0, label: "Franked Dividends (Item 11T, AUD)" },
+        franking_credits_aud: { type: "number", default: 0, label: "Franking Credits (Item 11U, AUD)" },
+        tfn_withholding_aud: { type: "number", default: 0, label: "TFN Amounts Withheld (10M / 11V, AUD)" }
+      }
+    },
+    ess_statement: {
+      doc_type: "ess_statement",
+      ato_category: "ESS",
+      required_fields: ["date", "employer_name", "discount_amount_aud"],
+      fields: {
+        date: { type: "date", format: "YYYY-MM-DD", label: "Statement / Taxing Point Date" },
+        employer_name: { type: "string", label: "Employer / Issuer Name" },
+        abn: { type: "string", label: "Employer ABN (11 digits)" },
+        scheme_type: { type: "select", options: ["tax_deferred", "taxed_upfront_eligible", "taxed_upfront_not_eligible"], default: "tax_deferred", label: "ESS Scheme Type" },
+        discount_amount_aud: { type: "number", label: "Assessable ESS Discount Amount (Item 12, AUD)" },
+        tfn_withholding_aud: { type: "number", default: 0, label: "TFN Amounts Withheld from ESS (12C, AUD)" }
       }
     },
     passport: {
@@ -781,6 +861,16 @@
           r.rates = r.rates || {};
           if (r.rates.cgt_discount_rate == null) { r.rates.cgt_discount_rate = 0.50; rulesChanged = true; }
           if (r.rates.fito_no_calc_limit_aud == null) { r.rates.fito_no_calc_limit_aud = 1000.0; rulesChanged = true; }
+          if (r.rates.medicare_levy_rate == null) { r.rates.medicare_levy_rate = 0.02; rulesChanged = true; }
+          if (r.rates.mls_single_threshold_aud == null) {
+            const is2425 = fy === "FY2024-25";
+            r.rates.mls_single_threshold_aud = is2425 ? 97000 : 101000;
+            r.rates.mls_tier2_threshold_aud = is2425 ? 113000 : 118000;
+            r.rates.mls_tier3_threshold_aud = is2425 ? 151000 : 158000;
+            r.rates.help_min_threshold_aud = is2425 ? 54435 : 67000;
+            r.rates.gst_registration_threshold_aud = 75000;
+            rulesChanged = true;
+          }
         }
         if (rulesChanged) await idbPut("state", "rules", rules);
       }
@@ -1483,6 +1573,35 @@
         fields.gross_foreign_amount = this.extractNumber(text, /(?:Gross\s*(?:Foreign\s*)?(?:Income|Amount|Dividend)|Total\s*Gross)\s*[:\-]?\s*(?:USD|EUR|GBP|AUD|\$)?\s*([\d,]+\.\d{2})/i);
         conf.gross_foreign_amount = fields.gross_foreign_amount != null ? 0.90 : 0.0;
         fields.foreign_tax_paid_amount = this.extractNumber(text, /(?:Foreign\s*Tax(?:\s*Withheld|\s*Paid)?|Withholding\s*Tax)\s*[:\-]?\s*(?:USD|EUR|GBP|AUD|\$)?\s*([\d,]+\.\d{2})/i) || 0;
+      } else if (docType === "sole_trader") {
+        fields.business_name = this.extractLine(text, /(?:Business(?:\s*Name)?|Trading\s*Name|Platform|Client)\s*[:\-]\s*([^\r\n]+)/i);
+        conf.business_name = fields.business_name != null ? 0.88 : 0.0;
+        fields.business_type = /uber|didi|ola|doordash|menulog|deliveroo|rideshare|gig/i.test(text || "") ? "gig_economy_uber_delivery" : "freelance_consulting";
+        fields.gross_business_income_aud = this.extractNumber(text, /(?:Gross\s*(?:Business\s*)?(?:Income|Earnings|Revenue|Fares)|Total\s*Income)\s*[:\-]?\s*\$?\s*([\d,]+\.\d{2})/i);
+        conf.gross_business_income_aud = fields.gross_business_income_aud != null ? 0.90 : 0.0;
+        fields.cost_of_sales_aud = this.extractNumber(text, /(?:Cost\s*of\s*Sales)\s*[:\-]?\s*\$?\s*([\d,]+\.\d{2})/i) || 0;
+        fields.business_expenses_aud = this.extractNumber(text, /(?:Business\s*Expenses?|Operating\s*Expenses?|Service\s*Fees?)\s*[:\-]?\s*\$?\s*([\d,]+\.\d{2})/i) || 0;
+        fields.motor_vehicle_business_aud = this.extractNumber(text, /(?:Motor\s*Vehicle|Fuel|Car\s*Expenses?)\s*[:\-]?\s*\$?\s*([\d,]+\.\d{2})/i) || 0;
+        fields.home_office_business_aud = this.extractNumber(text, /(?:Home\s*Office)\s*[:\-]?\s*\$?\s*([\d,]+\.\d{2})/i) || 0;
+        fields.gst_registered = /GST\s*Registered\s*[:\-]?\s*Yes/i.test(text || "");
+        fields.psi_applies = false;
+      } else if (docType === "bank_dividends") {
+        fields.institution_or_company = this.extractLine(text, /(?:Bank|Institution|Company|Issuer|Registry)\s*[:\-]\s*([^\r\n]+)/i);
+        conf.institution_or_company = fields.institution_or_company != null ? 0.88 : 0.0;
+        fields.statement_type = /dividend|franking|asx|computershare|link\s*market/i.test(text || "") ? "share_dividends" : "bank_interest";
+        fields.ownership_percent = this.extractNumber(text, /(?:Ownership|Share)\s*[:\-]?\s*(\d{1,3}(?:\.\d+)?)\s*%/i) || 100;
+        fields.gross_interest_aud = this.extractNumber(text, /(?:Gross\s*Interest|Total\s*Interest|Interest\s*Paid)\s*[:\-]?\s*\$?\s*([\d,]+\.\d{2})/i) || 0;
+        fields.unfranked_dividends_aud = this.extractNumber(text, /(?:11S|Unfranked(?:\s*Dividends?)?)\s*[:\-]?\s*\$?\s*([\d,]+\.\d{2})/i) || 0;
+        fields.franked_dividends_aud = this.extractNumber(text, /(?:11T|Franked(?:\s*Dividends?)?)\s*[:\-]?\s*\$?\s*([\d,]+\.\d{2})/i) || 0;
+        fields.franking_credits_aud = this.extractNumber(text, /(?:11U|Franking\s*Credits?)\s*[:\-]?\s*\$?\s*([\d,]+\.\d{2})/i) || 0;
+        fields.tfn_withholding_aud = this.extractNumber(text, /(?:TFN\s*(?:Amounts?\s*)?Withheld)\s*[:\-]?\s*\$?\s*([\d,]+\.\d{2})/i) || 0;
+      } else if (docType === "ess_statement") {
+        fields.employer_name = this.extractLine(text, /(?:Employer|Company|Issuer)\s*[:\-]\s*([^\r\n]+)/i);
+        conf.employer_name = fields.employer_name != null ? 0.88 : 0.0;
+        fields.scheme_type = /upfront/i.test(text || "") ? "taxed_upfront_eligible" : "tax_deferred";
+        fields.discount_amount_aud = this.extractNumber(text, /(?:Discount(?:\s*Amount)?|Assessable\s*Discount|ESS\s*Income)\s*[:\-]?\s*\$?\s*([\d,]+\.\d{2})/i);
+        conf.discount_amount_aud = fields.discount_amount_aud != null ? 0.90 : 0.0;
+        fields.tfn_withholding_aud = this.extractNumber(text, /(?:12C|TFN\s*(?:Amounts?\s*)?Withheld)\s*[:\-]?\s*\$?\s*([\d,]+\.\d{2})/i) || 0;
       } else {
         fields.supplier_name = this.extractLine(text, /(?:Supplier|Merchant|Organisation|Vendor|From|Company)\s*[:\-]\s*([^\r\n]+)/i);
         if (fields.supplier_name == null && hasText) {
@@ -1563,6 +1682,12 @@
       if (docType === "cgt_disposal") return fmt(getNullableNum(fields, "proceeds_aud"));
       if (docType === "rental_property") return fmt(getNullableNum(fields, "gross_rent_aud"));
       if (docType === "foreign_income") return fmt(getNullableNum(fields, "gross_foreign_amount"));
+      if (docType === "sole_trader") return fmt(getNullableNum(fields, "gross_business_income_aud"));
+      if (docType === "bank_dividends") {
+        const s = getNum(fields, "gross_interest_aud", 0) + getNum(fields, "unfranked_dividends_aud", 0) + getNum(fields, "franked_dividends_aud", 0);
+        return fmt(s > 0 ? s : null);
+      }
+      if (docType === "ess_statement") return fmt(getNullableNum(fields, "discount_amount_aud"));
       return fmt(getNullableNum(fields, "total_amount"));
     }
 
@@ -1669,7 +1794,7 @@
       const fy = this.determineAustralianFy(docDate, activeFy);
       await this.ensureFy(slug, fy);
 
-      const partySlug = safeSlug(fields.supplier_name || fields.employer_name || fields.fund_or_trust_name || fields.asset_name || fields.property_address || fields.source_country || getBaseNameNoExt(originalFileName), "doc");
+      const partySlug = safeSlug(fields.supplier_name || fields.employer_name || fields.fund_or_trust_name || fields.asset_name || fields.property_address || fields.source_country || fields.business_name || fields.institution_or_company || getBaseNameNoExt(originalFileName), "doc");
       const amtSlug = this.getAmountSlug(docType, fields);
       const dateSlug = docDate || todayIso();
       const redTag = sensitiveDetected ? "__REDACTED" : "";
@@ -1753,6 +1878,9 @@
     getApprovedSubfolder(cat) {
       switch (String(cat || "").toUpperCase()) {
         case "INCOME": return "income_payslips";
+        case "BANK_DIVIDENDS": return "bank_interest_dividends";
+        case "ESS": return "employee_share_schemes";
+        case "SOLE_TRADER": return "sole_trader_abn";
         case "TRUST_FUND": return "trusts_managed_funds";
         case "CGT": return "cgt_disposals";
         case "RENTAL": return "rental_properties";
@@ -1782,7 +1910,7 @@
       const ext = record.file_ext || getExt(record.stored_filename);
       const fields = record.fields || {};
       const dateSlug = fields.date || todayIso();
-      const partySlug = safeSlug(fields.supplier_name || fields.employer_name || fields.fund_or_trust_name || fields.asset_name || fields.property_address || fields.source_country || "doc", "doc");
+      const partySlug = safeSlug(fields.supplier_name || fields.employer_name || fields.fund_or_trust_name || fields.asset_name || fields.property_address || fields.source_country || fields.business_name || fields.institution_or_company || "doc", "doc");
       const amtSlug = this.getAmountSlug(record.doc_type, fields);
       const redTag = record.sensitive_redacted ? "__REDACTED" : "";
       const statusTag = targetTier === "approved" ? "approved" : (targetTier === "needs_verification" ? "verify" : "pending");
@@ -2073,6 +2201,63 @@
         return;
       }
 
+      // Sole Trader / ABN Business & Gig Economy (Items 14-16)
+      if (docType === "sole_trader" || atoCat === "SOLE_TRADER") {
+        const grossB = getNullableNum(fields, "gross_business_income_aud");
+        if (grossB === null) { calc.calculated_aud = null; calc.formula = "Missing Gross Business Income (AUD)."; return; }
+        const totalExp = round2(
+          getNum(fields, "cost_of_sales_aud", 0) + getNum(fields, "business_expenses_aud", 0)
+          + getNum(fields, "motor_vehicle_business_aud", 0) + getNum(fields, "home_office_business_aud", 0)
+        );
+        const netBiz = round2(grossB - totalExp);
+        const gstThresh = getNum(rates, "gst_registration_threshold_aud", 75000);
+        if (fields.business_type === "gig_economy_uber_delivery" && !fields.gst_registered) {
+          this.addFlag(flags, resolutions, "RIDESHARE_GST_MANDATORY", "warning", "Rideshare / Uber drivers must register for GST from $1 of turnover (food delivery follows the $75,000 GST threshold). Verify your GST status.");
+        } else if (grossB >= gstThresh && !fields.gst_registered) {
+          this.addFlag(flags, resolutions, "GST_REGISTRATION_THRESHOLD_75K", "warning", `Gross business turnover ($${grossB.toFixed(2)} AUD) reached the $${gstThresh.toFixed(0)} AUD mandatory ATO GST registration threshold.`);
+        }
+        if (fields.psi_applies) {
+          this.addFlag(flags, resolutions, "PSI_RULES_WARNING", "warning", "Personal Services Income (PSI) rules apply: home occupancy expenses and certain deductions are restricted under ATO PSI rules.");
+        }
+        if (netBiz < 0) {
+          this.addFlag(flags, resolutions, "NON_COMMERCIAL_LOSS_CHECK", "warning", `Net business loss (-$${Math.abs(netBiz).toFixed(2)} AUD): Confirm you pass ATO Non-Commercial Loss tests (e.g. $20k assessable income test + <$250k adjusted income) before offsetting against salary.`);
+        }
+        calc.calculated_aud = netBiz;
+        calc.formula = `Net Business Income: Gross $${grossB.toFixed(2)} − Business Expenses $${totalExp.toFixed(2)} = ${netBiz < 0 ? "-" : ""}$${Math.abs(netBiz).toFixed(2)} AUD`;
+        calc.status = "calculated";
+        return;
+      }
+
+      // Australian Bank Interest (Item 10) & Share Dividends (Item 11)
+      if (docType === "bank_dividends" || atoCat === "BANK_DIVIDENDS") {
+        const ownPct = Math.min(100, Math.max(0, getNum(fields, "ownership_percent", 100)));
+        const factor = ownPct / 100.0;
+        const intAud = round2(getNum(fields, "gross_interest_aud", 0) * factor);
+        const unfranked = round2(getNum(fields, "unfranked_dividends_aud", 0) * factor);
+        const franked = round2(getNum(fields, "franked_dividends_aud", 0) * factor);
+        const fc = round2(getNum(fields, "franking_credits_aud", 0) * factor);
+        const tfnW = round2(getNum(fields, "tfn_withholding_aud", 0) * factor);
+        const totalAssessable = round2(intAud + unfranked + franked + fc);
+        calc.calculated_aud = totalAssessable;
+        calc.franking_credits_aud = fc;
+        calc.tfn_withholding_aud = tfnW;
+        calc.formula = `Assessable Interest/Dividends (${ownPct}% share) = $${totalAssessable.toFixed(2)} AUD (Interest $${intAud.toFixed(2)} + Unfranked $${unfranked.toFixed(2)} + Franked $${franked.toFixed(2)} + Franking Credits $${fc.toFixed(2)}) | TFN Withheld $${tfnW.toFixed(2)}`;
+        calc.status = "calculated";
+        return;
+      }
+
+      // Employee Share Schemes — ESS (Item 12)
+      if (docType === "ess_statement" || atoCat === "ESS") {
+        const disc = getNullableNum(fields, "discount_amount_aud");
+        if (disc === null) { calc.calculated_aud = null; calc.formula = "Missing Assessable ESS Discount Amount (AUD)."; return; }
+        const tfnW = round2(getNum(fields, "tfn_withholding_aud", 0));
+        calc.calculated_aud = round2(disc);
+        calc.tfn_withholding_aud = tfnW;
+        calc.formula = `ESS Assessable Discount (${fields.scheme_type || "tax_deferred"}) = $${disc.toFixed(2)} AUD | TFN Withheld (12C) = $${tfnW.toFixed(2)} AUD`;
+        calc.status = "calculated";
+        return;
+      }
+
       if (docType === "car_d1" || atoCat === "D1") {
         const method = fields.method || "cents_per_km";
         const km = getNullableNum(fields, "kilometres");
@@ -2223,6 +2408,190 @@
     }
 
     // ================= RECORDS CRUD, GEMINI FLASH & FILE PREVIEW =================
+
+    async createManualRecord(profile, fy, docType, atoCategory) {
+      const slug = await this.ensureProfile(profile);
+      await this.ensureFy(slug, fy);
+      const templates = await this.getAllTemplates();
+      const tpl = templates[docType] || templates.receipt_expense;
+      const fields = {};
+      const confidence = {};
+      for (const [k, def] of Object.entries((tpl && tpl.fields) || {})) {
+        if (k === "date") { fields[k] = todayIso(); confidence[k] = 1.0; }
+        else if (def.default !== undefined) { fields[k] = def.default; confidence[k] = 1.0; }
+        else if (def.type === "boolean") { fields[k] = false; confidence[k] = 1.0; }
+        else { fields[k] = null; confidence[k] = 0.0; }
+      }
+      const recordId = `rec_${utcStamp().replace("_", "")}_${randomHex(3)}`;
+      const stdFileName = `${todayIso()}__${atoCategory}__manual-entry__TBD__pending.txt`;
+      const relPath = `${fy}/pending_review/${stdFileName}`;
+      const noteText = `[MANUAL ENTRY — No source file uploaded]\r\nDocument Type: ${docType}\r\nATO Category: ${atoCategory}\r\nCreated: ${new Date().toISOString()}\r\nEnter figures on the right and keep your supporting statement for 5 years.`;
+      await idbPut("files", `${slug}::${relPath}`, { bytes: encUtf8.encode(noteText), mime: "text/plain; charset=utf-8", filename: stdFileName });
+
+      const record = {
+        id: recordId,
+        profile: slug,
+        financial_year: fy,
+        selected_fy: fy,
+        doc_type: docType,
+        ato_category: atoCategory,
+        status: "pending",
+        tier: "pending_review",
+        original_filename: stdFileName,
+        stored_filename: stdFileName,
+        stored_rel_path: relPath,
+        sha256: "",
+        file_ext: ".txt",
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        extraction_method: "manual_entry",
+        tokens_used: 0,
+        extraction_notes: "Manual entry created with 0 tokens. Fill fields on the right and click Save Draft & Recalculate.",
+        sensitive_redacted: false,
+        raw_original_vault_file: null,
+        raw_original_encrypted_externally: false,
+        raw_text_preview: noteText,
+        quality: { checked: false, quality_ok: true, issues: [], metrics: {} },
+        quality_forced: false,
+        fields,
+        confidence,
+        flag_resolutions: {}
+      };
+      await this.evaluateAndPersistRecord(slug, record);
+      await this.logAudit(slug, "MANUAL_RECORD_CREATED", recordId, `Created manual entry (${docType} / ${atoCategory}) in ${fy}.`, false);
+      return { status: "ok", record };
+    }
+
+    computeHelpRepayment(fy, repaymentIncome) {
+      const ri = Math.max(0, Number(repaymentIncome || 0));
+      // FY2025-26 marginal HELP system (above $67,000)
+      if (String(fy || "").startsWith("FY2025") || String(fy || "") >= "FY2025-26") {
+        if (ri <= 67000) return 0;
+        if (ri <= 125000) return round2((ri - 67000) * 0.15);
+        if (ri <= 179285) return round2(8700 + (ri - 125000) * 0.17);
+        return round2(ri * 0.10);
+      }
+      // FY2024-25 tiered rate schedule
+      const tiers = [
+        [54435, 0.01], [62851, 0.02], [66621, 0.025], [70619, 0.03], [74856, 0.035],
+        [79347, 0.04], [84108, 0.045], [89155, 0.05], [94504, 0.055], [100175, 0.06],
+        [106186, 0.065], [112557, 0.07], [119310, 0.075], [126468, 0.08], [134057, 0.085],
+        [142101, 0.09], [150627, 0.095], [159664, 0.10]
+      ];
+      let rate = 0;
+      for (const [minInc, r] of tiers) { if (ri >= minInc) rate = r; }
+      return round2(ri * rate);
+    }
+
+    computeTaxEstimate(fy, rule, summaryTotals, opts) {
+      const o = Object.assign({
+        residency: "resident",
+        has_private_hospital: true,
+        medicare_exempt: false,
+        has_help_loan: false,
+        extra_assessable_income_aud: 0,
+        extra_tax_withheld_aud: 0
+      }, opts || {});
+      const rates = (rule && rule.rates) || {};
+      const totalIncome = round2((summaryTotals.total_gross_income_aud || 0) + getNum(o, "extra_assessable_income_aud", 0));
+      const totalDed = round2(summaryTotals.total_deductions_aud || 0);
+      const taxable = Math.max(0, round2(totalIncome - totalDed));
+
+      let baseTax = 0;
+      if (o.residency === "foreign") {
+        if (taxable <= 135000) baseTax = taxable * 0.30;
+        else if (taxable <= 190000) baseTax = 40500 + (taxable - 135000) * 0.37;
+        else baseTax = 60850 + (taxable - 190000) * 0.45;
+      } else if (o.residency === "whm") {
+        if (taxable <= 45000) baseTax = taxable * 0.15;
+        else if (taxable <= 135000) baseTax = 6750 + (taxable - 45000) * 0.30;
+        else if (taxable <= 190000) baseTax = 33750 + (taxable - 135000) * 0.37;
+        else baseTax = 54100 + (taxable - 190000) * 0.45;
+      } else {
+        // Australian Tax Resident (Stage 3 FY2024-25 / FY2025-26 rates)
+        if (taxable <= 18200) baseTax = 0;
+        else if (taxable <= 45000) baseTax = (taxable - 18200) * 0.16;
+        else if (taxable <= 135000) baseTax = 4288 + (taxable - 45000) * 0.30;
+        else if (taxable <= 190000) baseTax = 31288 + (taxable - 135000) * 0.37;
+        else baseTax = 51638 + (taxable - 190000) * 0.45;
+      }
+      baseTax = round2(baseTax);
+
+      // LITO (non-refundable, residents only)
+      let lito = 0;
+      if (o.residency === "resident" && taxable > 0) {
+        if (taxable <= 37500) lito = 700;
+        else if (taxable <= 45000) lito = 700 - (taxable - 37500) * 0.05;
+        else if (taxable <= 66667) lito = 325 - (taxable - 45000) * 0.015;
+        else lito = 0;
+        lito = Math.min(baseTax, Math.max(0, round2(lito)));
+      }
+
+      const fito = Math.min(Math.max(0, round2(baseTax - lito)), round2(summaryTotals.total_fito_aud || 0));
+      const netIncomeTax = Math.max(0, round2(baseTax - lito - fito));
+
+      // Medicare Levy (2% standard for residents unless MES exempt; low-income threshold ~27,222)
+      let medicareLevy = 0;
+      if (o.residency === "resident" && !o.medicare_exempt && taxable > 27222) {
+        const mlRate = getNum(rates, "medicare_levy_rate", 0.02);
+        medicareLevy = round2(Math.min(taxable * mlRate, (taxable - 27222) * 0.10));
+      }
+
+      // Medicare Levy Surcharge (MLS) — residents without private hospital cover
+      const mlsIncome = round2(taxable + Math.max(0, summaryTotals.net_investment_loss_aud || 0));
+      let mls = 0;
+      let mlsRate = 0;
+      if (o.residency === "resident" && !o.medicare_exempt && !o.has_private_hospital) {
+        const t1 = getNum(rates, "mls_single_threshold_aud", fy === "FY2024-25" ? 97000 : 101000);
+        const t2 = getNum(rates, "mls_tier2_threshold_aud", fy === "FY2024-25" ? 113000 : 118000);
+        const t3 = getNum(rates, "mls_tier3_threshold_aud", fy === "FY2024-25" ? 151000 : 158000);
+        if (mlsIncome > t3) mlsRate = 0.015;
+        else if (mlsIncome > t2) mlsRate = 0.0125;
+        else if (mlsIncome > t1) mlsRate = 0.01;
+        mls = round2(mlsIncome * mlsRate);
+      }
+
+      // HELP / HECS Compulsory Repayment
+      const repaymentIncome = mlsIncome;
+      const helpRepayment = o.has_help_loan ? this.computeHelpRepayment(fy, repaymentIncome) : 0;
+
+      const totalTaxAndLevies = round2(netIncomeTax + medicareLevy + mls + helpRepayment);
+      const totalCredits = round2((summaryTotals.total_tax_withheld_aud || 0) + getNum(o, "extra_tax_withheld_aud", 0) + (summaryTotals.total_franking_credits_aud || 0));
+      const estimatedBalance = round2(totalCredits - totalTaxAndLevies); // + = Refund, - = Payable
+
+      return {
+        settings: o,
+        total_assessable_income_aud: totalIncome,
+        total_deductions_aud: totalDed,
+        taxable_income_aud: taxable,
+        base_income_tax_aud: baseTax,
+        lito_offset_aud: lito,
+        fito_offset_aud: fito,
+        medicare_levy_aud: medicareLevy,
+        mls_rate_percent: round2(mlsRate * 100),
+        mls_aud: mls,
+        help_repayment_aud: helpRepayment,
+        total_tax_and_levies_aud: totalTaxAndLevies,
+        total_tax_credits_aud: totalCredits,
+        franking_credits_aud: round2(summaryTotals.total_franking_credits_aud || 0),
+        estimated_refund_or_payable_aud: estimatedBalance,
+        is_refund: estimatedBalance >= 0
+      };
+    }
+
+    async saveTaxEstimatorSettings(profile, fy, payload) {
+      const slug = safeSlug(profile, "personal");
+      const settings = {
+        residency: payload.residency || "resident",
+        has_private_hospital: payload.has_private_hospital !== false,
+        medicare_exempt: !!payload.medicare_exempt,
+        has_help_loan: !!payload.has_help_loan,
+        extra_assessable_income_aud: getNum(payload, "extra_assessable_income_aud", 0),
+        extra_tax_withheld_aud: getNum(payload, "extra_tax_withheld_aud", 0)
+      };
+      await idbPut("state", `tax_est::${slug}::${fy}`, settings);
+      return await this.getMyTaxSummary(slug, fy);
+    }
 
     async listRecords(profile, fy) {
       const slug = safeSlug(profile, "personal");
@@ -2524,7 +2893,7 @@
       const records = await this.listRecords(slug, fy);
 
       let needsVerifyCount = 0, pendingReviewCount = 0, approvedCount = 0;
-      const incomeCats = ["INCOME", "TRUST_FUND", "CGT", "RENTAL", "FOREIGN_INCOME"];
+      const incomeCats = ["INCOME", "BANK_DIVIDENDS", "ESS", "TRUST_FUND", "SOLE_TRADER", "CGT", "RENTAL", "FOREIGN_INCOME"];
       const deductionCats = ["D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D12", "D15"];
       const cats = incomeCats.concat(deductionCats);
       const byCat = {};
@@ -2560,6 +2929,11 @@
           const amt = getNum(calc, "calculated_aud", 0.0);
           sumAud += amt;
           if (cat === "INCOME") sumTax += getNum(calc, "tax_withheld_aud", 0.0);
+          if (cat === "BANK_DIVIDENDS") {
+            sumFc += getNum(calc, "franking_credits_aud", 0.0);
+            sumTax += getNum(calc, "tfn_withholding_aud", 0.0);
+          }
+          if (cat === "ESS") sumTax += getNum(calc, "tfn_withholding_aud", 0.0);
           if (cat === "TRUST_FUND") {
             sumFc += getNum(calc, "franking_credits_aud", 0.0);
             sumFito += getNum(calc, "fito_aud", 0.0);
@@ -2629,6 +3003,17 @@
         });
       }
 
+      const netInvestmentLoss = cards.reduce((acc, c) => (c.category === "RENTAL" && c.total_aud < 0 ? acc + Math.abs(c.total_aud) : acc), 0);
+      const savedEst = (await idbGet("state", `tax_est::${slug}::${fy}`)) || {};
+      const totalsForEst = {
+        total_gross_income_aud: round2(totalGross),
+        total_tax_withheld_aud: round2(totalTaxWithheld),
+        total_franking_credits_aud: round2(totalFrankingCredits),
+        total_fito_aud: round2(totalFito),
+        total_deductions_aud: round2(totalDeductions),
+        net_investment_loss_aud: round2(netInvestmentLoss)
+      };
+
       return {
         financial_year: fy,
         rules_verified: rulesVerified,
@@ -2644,6 +3029,7 @@
         total_work_related_expenses_aud: round2(totalWorkRelated),
         substantiation_over_300_triggered: totalWorkRelated > 300.0,
         evidence_count: (await this.listEvidence(slug, fy)).length,
+        tax_estimate: this.computeTaxEstimate(fy, rule, totalsForEst, savedEst),
         cards,
         other_mytax_sections: otherSections
       };
@@ -2897,6 +3283,9 @@
           !!(body && body.force_upload)
         );
       }
+      if (path === "/api/records/create-manual" && m === "POST") {
+        return await this.createManualRecord(profile, (body && body.fy) || fy, (body && body.doc_type) || "receipt_expense", (body && body.ato_category) || "D5");
+      }
       if (path === "/api/records/update" && m === "POST") {
         return { record: await this.updateRecord(profile, fy, body.id, body) };
       }
@@ -2938,6 +3327,9 @@
       }
       if (path === "/api/mytax/other" && m === "POST") {
         return { other_mytax_sections: await this.saveOtherMyTaxSection(profile, fy, body || {}) };
+      }
+      if (path === "/api/mytax/estimate" && m === "POST") {
+        return await this.saveTaxEstimatorSettings(profile, fy, body || {});
       }
       if (path === "/api/export" && m === "POST") {
         return await this.exportFyPackage(profile, fy);

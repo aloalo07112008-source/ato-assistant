@@ -64,9 +64,21 @@
             <span class="type-title">Payslip (Salary / Wages)</span>
             <span class="type-sub">Income · Gross − Tax = Net · Auto-isolates TFN/BSB</span>
           </button>
+          <button class="type-card" data-doctype="bank_dividends" data-cat="BANK_DIVIDENDS">
+            <span class="type-title">Bank Interest &amp; Dividends</span>
+            <span class="type-sub">Items 10–11 · Interest, Franked/Unfranked, Credits</span>
+          </button>
+          <button class="type-card" data-doctype="ess_statement" data-cat="ESS">
+            <span class="type-title">Employee Share Scheme (ESS)</span>
+            <span class="type-sub">Item 12 · Upfront / Deferred Shares &amp; Options</span>
+          </button>
           <button class="type-card" data-doctype="trust_distribution" data-cat="TRUST_FUND">
             <span class="type-title">Trust / Managed Fund / ETF</span>
             <span class="type-sub">Item 13 · AMMA / Family Trust · 13U/13C/13Q · AMIT</span>
+          </button>
+          <button class="type-card" data-doctype="sole_trader" data-cat="SOLE_TRADER">
+            <span class="type-title">Sole Trader / ABN / Gig</span>
+            <span class="type-sub">Items 14–16 · Freelance, Uber/Delivery, GST &amp; PSI</span>
           </button>
           <button class="type-card" data-doctype="cgt_disposal" data-cat="CGT">
             <span class="type-title">Capital Gains / Crypto (CGT)</span>
@@ -119,6 +131,11 @@
           <input type="file" id="fileInput" multiple accept=".jpg,.jpeg,.png,.bmp,.webp,.pdf,.txt,.csv" />
           <p class="dropzone-title">Drag &amp; drop files here or click to browse</p>
           <p class="muted">Supports JPG, PNG, PDF (text &amp; FlateDecode), TXT, CSV · Demo files available in <code>samples/</code></p>
+        </div>
+
+        <div class="inline-row mt-8" style="justify-content: space-between; flex-wrap: wrap;">
+          <span class="muted small">Don't have a digital file handy? Create a structured manual entry for the selected document type above.</span>
+          <button id="btnManualEntry" class="btn btn-ghost btn-sm">+ Add Manual Entry (No File Needed)</button>
         </div>
 
         <div id="qualityAlert" class="alert alert-warning hidden"></div>
@@ -198,7 +215,10 @@
             <div class="inline-row">
               <select id="revAtoCat" class="input-sm">
                 <option value="INCOME">INCOME (Salary &amp; Wages)</option>
+                <option value="BANK_DIVIDENDS">BANK_DIVIDENDS (Bank Interest &amp; Dividends — Items 10–11)</option>
+                <option value="ESS">ESS (Employee Share Schemes — Item 12)</option>
                 <option value="TRUST_FUND">TRUST_FUND (Managed Funds / ETFs / Trusts — Item 13)</option>
+                <option value="SOLE_TRADER">SOLE_TRADER (Business / ABN / Gig — Items 14–16)</option>
                 <option value="CGT">CGT (Capital Gains / Crypto — Item 18)</option>
                 <option value="RENTAL">RENTAL (Rental Property — Item 21)</option>
                 <option value="FOREIGN_INCOME">FOREIGN_INCOME (Foreign Income &amp; FITO — Item 20)</option>
@@ -270,6 +290,41 @@
           <span class="stat-label">Substantiation Diaries Saved</span>
           <strong id="statEvidence" class="stat-value">0</strong>
         </div>
+      </div>
+
+      <!-- DETERMINISTIC ATO TAX & REFUND ESTIMATOR -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Australian Income Tax &amp; Refund Estimator (Deterministic · Stage 3 Rates)</h2>
+            <p class="muted">Calculates Taxable Income, Stage 3 Income Tax, LITO, Medicare Levy (2%), MLS, HELP/HECS, Franking Credits &amp; FITO from your Approved Tier-1 records. <strong>Estimate only — NOT tax advice.</strong></p>
+          </div>
+          <button id="btnRecalcEstimate" class="btn btn-primary btn-sm">Recalculate Estimate</button>
+        </div>
+        <div class="fields-grid">
+          <div class="field-item">
+            <label for="estResidency">Residency Status for Tax Purposes</label>
+            <select id="estResidency">
+              <option value="resident">Australian Tax Resident (Full Year · $18,200 threshold)</option>
+              <option value="foreign">Foreign Resident (No tax-free threshold / No Medicare Levy)</option>
+              <option value="whm">Working Holiday Maker — 417 / 462 (15% up to $45k)</option>
+            </select>
+          </div>
+          <div class="field-item">
+            <label for="estExtraIncome">Additional Pre-Fill Income Not Yet Uploaded (AUD)</label>
+            <input id="estExtraIncome" type="number" step="any" value="0" placeholder="0.00" />
+          </div>
+          <div class="field-item">
+            <label for="estExtraTax">Additional PAYG / TFN Tax Withheld (AUD)</label>
+            <input id="estExtraTax" type="number" step="any" value="0" placeholder="0.00" />
+          </div>
+        </div>
+        <div class="inline-row wrap mt-8" style="gap: 16px;">
+          <label class="inline-row small"><input id="estPrivateHospital" type="checkbox" checked /> Appropriate Private Hospital Cover all year (avoids MLS)</label>
+          <label class="inline-row small"><input id="estMedicareExempt" type="checkbox" /> Medicare Levy Exemption (MES — temporary visa without Medicare)</label>
+          <label class="inline-row small"><input id="estHasHelp" type="checkbox" /> I have a HELP / HECS / Study Loan</label>
+        </div>
+        <div id="taxEstimateOutput" class="calc-box mt-12"></div>
       </div>
 
       <div class="card">

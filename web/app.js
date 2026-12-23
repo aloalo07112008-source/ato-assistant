@@ -459,6 +459,8 @@
       $("statDed").textContent = fmtAud(data.total_deductions_aud);
       $("statEvidence").textContent = String(data.evidence_count || 0);
 
+      if (data.tax_estimate) renderTaxEstimate(data.tax_estimate);
+
       const container = $("mytaxCards");
       container.innerHTML = (data.cards || []).map((c) => {
         const srcHtml = (c.sources || []).length
@@ -466,11 +468,15 @@
           : `<p class="muted small">No approved records in this section → Select <strong>No</strong> in myTax.</p>`;
         const extraIncome = c.category === "INCOME" && c.has_data
           ? `<div class="small">PAYG Tax Withheld: <strong>${fmtAud(c.tax_withheld_aud)}</strong></div>`
-          : (c.category === "TRUST_FUND" && c.has_data
-            ? `<div class="small">Franking Credits (13Q): <strong>${fmtAud(c.franking_credits_aud)}</strong> · FITO (20O): <strong>${fmtAud(c.fito_aud)}</strong> · TFN Withheld (13R): <strong>${fmtAud(c.tax_withheld_aud)}</strong></div>`
-            : (c.category === "FOREIGN_INCOME" && c.has_data
-              ? `<div class="small">Foreign Income Tax Offset / FITO (20O): <strong>${fmtAud(c.fito_aud)}</strong></div>`
-              : ""));
+          : (c.category === "BANK_DIVIDENDS" && c.has_data
+            ? `<div class="small">Franking Credits (11U): <strong>${fmtAud(c.franking_credits_aud)}</strong> · TFN Withheld: <strong>${fmtAud(c.tax_withheld_aud)}</strong></div>`
+            : (c.category === "ESS" && c.has_data
+              ? `<div class="small">TFN Withheld (12C): <strong>${fmtAud(c.tax_withheld_aud)}</strong></div>`
+              : (c.category === "TRUST_FUND" && c.has_data
+                ? `<div class="small">Franking Credits (13Q): <strong>${fmtAud(c.franking_credits_aud)}</strong> · FITO (20O): <strong>${fmtAud(c.fito_aud)}</strong> · TFN Withheld (13R): <strong>${fmtAud(c.tax_withheld_aud)}</strong></div>`
+                : (c.category === "FOREIGN_INCOME" && c.has_data
+                  ? `<div class="small">Foreign Income Tax Offset / FITO (20O): <strong>${fmtAud(c.fito_aud)}</strong></div>`
+                  : ""))));
         const extraWarn = c.extra_warning ? `<div class="alert alert-warning mt-8">${esc(c.extra_warning)}</div>` : "";
 
         return `<div class="mytax-card ${c.checked_done ? "done" : ""}">
@@ -529,6 +535,35 @@
         });
       });
     } catch (e) { showToast("Error loading myTax guide: " + e.message, true); }
+  }
+
+  function renderTaxEstimate(est) {
+    const s = est.settings || {};
+    if ($("estResidency")) $("estResidency").value = s.residency || "resident";
+    if ($("estExtraIncome")) $("estExtraIncome").value = s.extra_assessable_income_aud || 0;
+    if ($("estExtraTax")) $("estExtraTax").value = s.extra_tax_withheld_aud || 0;
+    if ($("estPrivateHospital")) $("estPrivateHospital").checked = s.has_private_hospital !== false;
+    if ($("estMedicareExempt")) $("estMedicareExempt").checked = !!s.medicare_exempt;
+    if ($("estHasHelp")) $("estHasHelp").checked = !!s.has_help_loan;
+
+    const out = $("taxEstimateOutput");
+    if (!out) return;
+    const bal = Number(est.estimated_refund_or_payable_aud || 0);
+    const balLabel = bal >= 0 ? "Estimated Tax Refund" : "Estimated Tax Payable";
+    const balColor = bal >= 0 ? "color:#15803d;" : "color:#b91c1c;";
+    out.innerHTML = `
+      <div class="inline-row" style="justify-content:space-between; flex-wrap:wrap; gap:8px;">
+        <div>
+          <div class="calc-label">${balLabel} (${esc(state.fy)} · Estimate Only)</div>
+          <div class="calc-value" style="${balColor}">${fmtAud(Math.abs(bal))} AUD</div>
+        </div>
+        <div class="small" style="text-align:right;">
+          <div>Taxable Income: <strong>${fmtAud(est.taxable_income_aud)}</strong> (Income ${fmtAud(est.total_assessable_income_aud)} − Deductions ${fmtAud(est.total_deductions_aud)})</div>
+          <div>Base Income Tax: <strong>${fmtAud(est.base_income_tax_aud)}</strong> · LITO: <strong>−${fmtAud(est.lito_offset_aud)}</strong> · FITO: <strong>−${fmtAud(est.fito_offset_aud)}</strong></div>
+          <div>Medicare Levy (2%): <strong>${fmtAud(est.medicare_levy_aud)}</strong> · MLS (${est.mls_rate_percent || 0}%): <strong>${fmtAud(est.mls_aud)}</strong> · HELP/HECS: <strong>${fmtAud(est.help_repayment_aud)}</strong></div>
+          <div>Total Tax &amp; Levies: <strong>${fmtAud(est.total_tax_and_levies_aud)}</strong> vs Credits (PAYG + Franking ${fmtAud(est.franking_credits_aud)}): <strong>${fmtAud(est.total_tax_credits_aud)}</strong></div>
+        </div>
+      </div>`;
   }
 
   async function loadEvidence() {
@@ -740,6 +775,44 @@
   dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
   dz.addEventListener("drop", async (e) => { e.preventDefault(); dz.classList.remove("dragover"); for (const f of e.dataTransfer.files) await uploadSingleFile(f, false); });
   fi.addEventListener("change", async () => { for (const f of fi.files) await uploadSingleFile(f, false); fi.value = ""; });
+
+  if ($("btnManualEntry")) {
+    $("btnManualEntry").addEventListener("click", async () => {
+      if (state.docType === "passport" || state.atoCat === "CONFIDENTIAL") {
+        switchTab("vault");
+        showToast("Use Tab 4 (External Vault) to save encrypted Passport/TFN details.");
+        return;
+      }
+      try {
+        const effectiveCat = state.docType === "receipt_expense" ? $("expenseCategorySelect").value : state.atoCat;
+        const res = await api("/api/records/create-manual", "POST", {
+          doc_type: state.docType,
+          ato_category: effectiveCat,
+          fy: state.fy
+        });
+        showToast("Created manual " + effectiveCat + " entry — fill in your figures on the right!");
+        await loadRecords();
+        if (res.record) openReview(res.record);
+      } catch (e) { showToast(e.message, true); }
+    });
+  }
+
+  if ($("btnRecalcEstimate")) {
+    $("btnRecalcEstimate").addEventListener("click", async () => {
+      try {
+        const data = await api("/api/mytax/estimate", "POST", {
+          residency: $("estResidency").value,
+          has_private_hospital: $("estPrivateHospital").checked,
+          medicare_exempt: $("estMedicareExempt").checked,
+          has_help_loan: $("estHasHelp").checked,
+          extra_assessable_income_aud: Number($("estExtraIncome").value || 0),
+          extra_tax_withheld_aud: Number($("estExtraTax").value || 0)
+        });
+        if (data.tax_estimate) renderTaxEstimate(data.tax_estimate);
+        showToast("Updated ATO tax & refund estimate!");
+      } catch (e) { showToast(e.message, true); }
+    });
+  }
 
   $("btnSaveDraft").addEventListener("click", async () => {
     if (!state.currentRecord) return;
