@@ -9,6 +9,140 @@
   const DB_NAME = "AtoTaxAssistantBrowserDB";
   const DB_VERSION = 1;
 
+  const FULL_ATO_SOURCES = [
+    { topic: "Work-related car expenses (D1 — Cents per km & Logbook)", url: "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/deductions-you-can-claim/cars-transport-and-travel/motor-vehicle-and-car-expenses" },
+    { topic: "Work-related travel expenses (D2)", url: "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/deductions-you-can-claim/cars-transport-and-travel/overnight-travel-expenses-and-allowances" },
+    { topic: "Working from home expenses (D5 — Fixed rate method)", url: "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/deductions-you-can-claim/working-from-home-expenses" },
+    { topic: "Tools, equipment and assets ($300 instant deduction & depreciation)", url: "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/deductions-you-can-claim/tools-equipment-and-other-assets" },
+    { topic: "Managed funds, ETFs & Trust distributions (Item 13 / AMMA)", url: "https://www.ato.gov.au/individuals-and-families/investments-and-assets/managed-investment-trusts" },
+    { topic: "Capital Gains Tax (Item 18 — Shares, ETFs, Crypto, Property)", url: "https://www.ato.gov.au/individuals-and-families/investments-and-assets/capital-gains-tax" },
+    { topic: "Rental properties (Item 21)", url: "https://www.ato.gov.au/individuals-and-families/investments-and-assets/residential-rental-properties" },
+    { topic: "Foreign income & Foreign Income Tax Offset (Item 20)", url: "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/income-you-must-declare/foreign-and-worldwide-income" },
+    { topic: "Gifts & donations (D9), Managing tax affairs (D10) & Personal Super (D12)", url: "https://www.ato.gov.au/individuals-and-families/your-tax-return/instructions-to-complete-your-tax-return" }
+  ];
+
+  const FULL_MYTAX_MAPPING = {
+    INCOME: {
+      section: "Income statements and payment summaries",
+      question: "You had salary, wages, allowances, tips, bonuses etc.",
+      checkbox_when_has_data: "Yes",
+      fields: ["Gross payments", "Total tax withheld"],
+      keep_records: "Keep payslips and reconcile against your Tax Ready Income Statement in myGov for 5 years."
+    },
+    TRUST_FUND: {
+      section: "Managed funds & Trust distributions (Item 13)",
+      question: "Did you receive distributions from a managed fund, ETF, or family/unit trust?",
+      checkbox_when_has_data: "Yes",
+      fields: ["Non-primary production income (13U)", "Franked distributions (13C)", "Franking credits (13Q)", "Capital gains & Foreign income components", "TFN withholding (13R)"],
+      keep_records: "Keep AMMA / Standard Distribution Statements and AMIT cost base adjustment records for 5 years (and until disposal + 5 years)."
+    },
+    CGT: {
+      section: "Capital gains or losses (Item 18)",
+      question: "Did you have a capital gains tax event (sold shares, ETFs, crypto, or property)?",
+      checkbox_when_has_data: "Yes",
+      fields: ["Total current year capital gains (18H)", "Net capital gain (18A)", "Net capital losses carried forward (18V)"],
+      keep_records: "Keep buy/sell contract notes, brokerage/stamp duty invoices, and crypto transaction logs for 5 years AFTER the CGT event."
+    },
+    RENTAL: {
+      section: "Rent — Rental property income & deductions (Item 21)",
+      question: "Did you earn rent from a rental property or room rental?",
+      checkbox_when_has_data: "Yes",
+      fields: ["Gross rent", "Interest on loan", "Agent fees, rates, insurance, repairs, Div 40 & Div 43 depreciation", "Net rent"],
+      keep_records: "Keep annual agent statements, loan statements, repair invoices, and depreciation schedules for 5 years."
+    },
+    FOREIGN_INCOME: {
+      section: "Foreign income, assets and entities (Item 20)",
+      question: "Did you receive foreign employment, dividends, interest, pension, or rental income?",
+      checkbox_when_has_data: "Yes",
+      fields: ["Assessable foreign source income (20E/20M)", "Foreign income tax offset — FITO (20O)", "Foreign assets > $50,000 question (20P)"],
+      keep_records: "Keep overseas tax statements, dividend vouchers, and ATO exchange rate conversion records for 5 years."
+    },
+    D1: {
+      section: "Deductions > Work-related car expenses (D1)",
+      question: "Did you have work-related car expenses?",
+      checkbox_when_has_data: "Yes",
+      fields: ["Method: Cents per kilometre OR Logbook", "Business kilometres / Logbook %", "Total claim amount"],
+      keep_records: "Keep written evidence/diary of business kilometres or a valid 12-week logbook + running cost receipts for 5 years."
+    },
+    D2: {
+      section: "Deductions > Work-related travel expenses (D2)",
+      question: "Did you have work-related travel expenses (overnight travel, flights, tolls, parking, public transport)?",
+      checkbox_when_has_data: "Yes",
+      fields: ["Travel description", "Amount"],
+      keep_records: "Keep flight/hotel/meal receipts and a travel diary (required for 6+ consecutive nights away from home) for 5 years."
+    },
+    D3: {
+      section: "Deductions > Work-related clothing, laundry and dry-cleaning expenses (D3)",
+      question: "Did you have work-related clothing, laundry or dry-cleaning expenses?",
+      checkbox_when_has_data: "Yes",
+      fields: ["Clothing type (Protective / Occupation-specific / Compulsory uniform)", "Amount"],
+      keep_records: "Keep receipts for compulsory uniforms/protective clothing and laundry basis for 5 years."
+    },
+    D4: {
+      section: "Deductions > Work-related self-education expenses (D4)",
+      question: "Did you have work-related self-education expenses?",
+      checkbox_when_has_data: "Yes",
+      fields: ["Self-education category", "Expense description", "Amount"],
+      keep_records: "Keep course invoices and evidence of relevance to your current work for 5 years."
+    },
+    D5: {
+      section: "Deductions > Other work-related expenses (D5)",
+      question: "Did you have other work-related expenses (WFH, tools/equipment, phone & internet, union fees)?",
+      checkbox_when_has_data: "Yes",
+      fields: ["Description (WFH fixed rate / Equipment / Phone & Internet work %)", "Amount"],
+      keep_records: "Keep full-year WFH hours log + supporting utility bill, receipts, and 4-week usage diaries for 5 years."
+    },
+    D6: {
+      section: "Deductions > Low-value pool deduction (D6)",
+      question: "Are you claiming a low-value pool deduction?",
+      checkbox_when_has_data: "Yes",
+      fields: ["Low-value pool deduction amount"],
+      keep_records: "Keep asset purchase receipts and annual low-value pool balance schedules for 5 years."
+    },
+    D7: {
+      section: "Deductions > Interest deductions (D7)",
+      question: "Did you incur expenses earning Australian interest income (e.g. investment account fees)?",
+      checkbox_when_has_data: "Yes",
+      fields: ["Interest deduction amount"],
+      keep_records: "Keep bank fee statements and investment loan interest statements for 5 years."
+    },
+    D8: {
+      section: "Deductions > Dividend deductions (D8)",
+      question: "Did you incur expenses earning dividend income (e.g. margin loan interest, investment advice)?",
+      checkbox_when_has_data: "Yes",
+      fields: ["Dividend deduction amount"],
+      keep_records: "Keep margin loan interest statements and investment management fee invoices for 5 years."
+    },
+    D9: {
+      section: "Deductions > Gifts or donations (D9)",
+      question: "Did you make gifts or donations of $2 or more to a DGR?",
+      checkbox_when_has_data: "Yes",
+      fields: ["Organisation name (DGR)", "Amount"],
+      keep_records: "Keep DGR donation receipts of $2 or more for 5 years."
+    },
+    D10: {
+      section: "Deductions > Cost of managing tax affairs (D10)",
+      question: "Did you pay a Registered Tax Agent, ATO interest, or tax preparation costs?",
+      checkbox_when_has_data: "Yes",
+      fields: ["Interest charged by the ATO", "Litigation costs", "Other expenses incurred in managing your tax affairs"],
+      keep_records: "Keep tax agent invoices and receipts for 5 years."
+    },
+    D12: {
+      section: "Deductions > Personal super contributions (D12)",
+      question: "Did you make personal after-tax super contributions you intend to claim as a deduction?",
+      checkbox_when_has_data: "Yes",
+      fields: ["Super fund name & ABN", "Account number", "Personal super contribution deduction amount"],
+      keep_records: "MANDATORY: Keep your signed 'Notice of Intent to Claim' AND written acknowledgment from your super fund BEFORE lodging myTax."
+    },
+    D15: {
+      section: "Deductions > Other deductions (D15)",
+      question: "Did you have other allowable deductions (e.g. income protection insurance outside super)?",
+      checkbox_when_has_data: "Yes",
+      fields: ["Description", "Amount"],
+      keep_records: "Keep income protection policy tax statements (exclude life/TPD/trauma components) and receipts for 5 years."
+    }
+  };
+
   // Embedded fallback rules & templates so the app works even if only web/ is deployed
   const DEFAULT_RULES = {
     "FY2025-26": {
@@ -19,13 +153,8 @@
       verified_by: null,
       verified_at: null,
       last_checked: "2026-07-01",
-      notes: "New financial year: UNVERIFIED. Check current cents/km, WFH fixed rate, instant asset threshold, and myTax labels on the ATO website, then click Confirm Rules before calculations run.",
-      sources: [
-        { topic: "Work-related car expenses (Cents per km)", url: "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/deductions-you-can-claim/cars-transport-and-travel/motor-vehicle-and-car-expenses" },
-        { topic: "Working from home expenses (Fixed rate method)", url: "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/deductions-you-can-claim/working-from-home-expenses" },
-        { topic: "Tools, equipment and assets ($300 instant deduction threshold)", url: "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/deductions-you-can-claim/tools-equipment-and-other-assets" },
-        { topic: "Gifts and donations (D9)", url: "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/deductions-you-can-claim/gifts-and-donations" }
-      ],
+      notes: "New financial year: UNVERIFIED. Check current cents/km, WFH fixed rate, instant asset threshold, CGT/Trust/Rental instructions, and myTax labels on ato.gov.au, then click Confirm Rules before calculations run.",
+      sources: FULL_ATO_SOURCES,
       rates: {
         cents_per_km_rate: 0.88,
         cents_per_km_max_km: 5000,
@@ -33,52 +162,11 @@
         instant_asset_deduction_threshold_aud: 300.0,
         gst_divisor: 11.0,
         gst_tolerance_aud: 0.05,
+        cgt_discount_rate: 0.50,
+        fito_no_calc_limit_aud: 1000.0,
         record_keeping_years: 5
       },
-      mytax_mapping: {
-        INCOME: {
-          section: "Income statements and payment summaries",
-          question: "You had salary, wages, allowances, tips, bonuses etc.",
-          checkbox_when_has_data: "Yes",
-          fields: ["Gross payments", "Total tax withheld"],
-          keep_records: "Keep payslips and reconcile against your Tax Ready Income Statement in myGov for 5 years."
-        },
-        D1: {
-          section: "Deductions > Work-related car expenses (D1)",
-          question: "Did you have work-related car expenses?",
-          checkbox_when_has_data: "Yes",
-          fields: ["Method: Cents per kilometre", "Business kilometres (max 5,000 km)", "Total claim amount"],
-          keep_records: "Keep written evidence/diary of business kilometres worked out reasonably for 5 years."
-        },
-        D3: {
-          section: "Deductions > Work-related clothing, laundry and dry-cleaning expenses (D3)",
-          question: "Did you have work-related clothing, laundry or dry-cleaning expenses?",
-          checkbox_when_has_data: "Yes",
-          fields: ["Clothing type", "Amount"],
-          keep_records: "Keep receipts for compulsory uniforms/protective clothing for 5 years."
-        },
-        D4: {
-          section: "Deductions > Work-related self-education expenses (D4)",
-          question: "Did you have work-related self-education expenses?",
-          checkbox_when_has_data: "Yes",
-          fields: ["Self-education category", "Expense description", "Amount"],
-          keep_records: "Keep course invoices and evidence of relevance to your current work for 5 years."
-        },
-        D5: {
-          section: "Deductions > Other work-related expenses (D5)",
-          question: "Did you have other work-related expenses (including Working from home)?",
-          checkbox_when_has_data: "Yes",
-          fields: ["Description (WFH fixed rate / Equipment / Phone & Internet work %)", "Amount"],
-          keep_records: "Keep full-year WFH hours log plus at least one supporting utility/internet bill for 5 years."
-        },
-        D9: {
-          section: "Deductions > Gifts or donations (D9)",
-          question: "Did you make gifts or donations of $2 or more to a DGR?",
-          checkbox_when_has_data: "Yes",
-          fields: ["Organisation name (DGR)", "Amount"],
-          keep_records: "Keep DGR donation receipts of $2 or more for 5 years."
-        }
-      }
+      mytax_mapping: FULL_MYTAX_MAPPING
     },
     "FY2024-25": {
       financial_year: "FY2024-25",
@@ -88,13 +176,8 @@
       verified_by: null,
       verified_at: null,
       last_checked: "2025-07-01",
-      notes: "Please verify the latest rates on the official ATO website before clicking Confirm Rules. While unverified, the app will NOT calculate deductions and will flag records instead.",
-      sources: [
-        { topic: "Work-related car expenses (Cents per km)", url: "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/deductions-you-can-claim/cars-transport-and-travel/motor-vehicle-and-car-expenses" },
-        { topic: "Working from home expenses (Fixed rate method)", url: "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/deductions-you-can-claim/working-from-home-expenses" },
-        { topic: "Tools, equipment and assets ($300 instant deduction threshold)", url: "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/deductions-you-can-claim/tools-equipment-and-other-assets" },
-        { topic: "Gifts and donations (D9)", url: "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/deductions-you-can-claim/gifts-and-donations" }
-      ],
+      notes: "Please verify the latest rates on ato.gov.au before clicking Confirm Rules. While unverified, the app will NOT calculate deductions and will flag records instead.",
+      sources: FULL_ATO_SOURCES,
       rates: {
         cents_per_km_rate: 0.88,
         cents_per_km_max_km: 5000,
@@ -102,52 +185,11 @@
         instant_asset_deduction_threshold_aud: 300.0,
         gst_divisor: 11.0,
         gst_tolerance_aud: 0.05,
+        cgt_discount_rate: 0.50,
+        fito_no_calc_limit_aud: 1000.0,
         record_keeping_years: 5
       },
-      mytax_mapping: {
-        INCOME: {
-          section: "Income statements and payment summaries",
-          question: "You had salary, wages, allowances, tips, bonuses etc.",
-          checkbox_when_has_data: "Yes",
-          fields: ["Gross payments", "Total tax withheld"],
-          keep_records: "Keep year-end payslips and verify against your Tax Ready Income Statement in myGov for at least 5 years."
-        },
-        D1: {
-          section: "Deductions > Work-related car expenses (D1)",
-          question: "Did you have work-related car expenses?",
-          checkbox_when_has_data: "Yes",
-          fields: ["Method: Cents per kilometre", "Business kilometres (max 5,000 km)", "Total claim amount"],
-          keep_records: "Keep written evidence showing how you worked out your work-related kilometres (excluding normal home-to-work commuting) for 5 years."
-        },
-        D3: {
-          section: "Deductions > Work-related clothing, laundry and dry-cleaning expenses (D3)",
-          question: "Did you have work-related clothing, laundry or dry-cleaning expenses?",
-          checkbox_when_has_data: "Yes",
-          fields: ["Clothing type (Protective / Occupation-specific / Compulsory uniform)", "Amount"],
-          keep_records: "Keep receipts for compulsory uniforms/protective clothing and a diary/basis for laundry claims for 5 years."
-        },
-        D4: {
-          section: "Deductions > Work-related self-education expenses (D4)",
-          question: "Did you have work-related self-education expenses?",
-          checkbox_when_has_data: "Yes",
-          fields: ["Self-education category", "Expense description", "Amount"],
-          keep_records: "Keep tuition/textbook invoices and evidence showing direct connection to your current employment for 5 years."
-        },
-        D5: {
-          section: "Deductions > Other work-related expenses (D5)",
-          question: "Did you have other work-related expenses (including Working from home)?",
-          checkbox_when_has_data: "Yes",
-          fields: ["Description (WFH fixed rate / Equipment / Phone & Internet work %)", "Amount"],
-          keep_records: "For WFH fixed rate: you MUST keep a full-year record of actual hours worked from home (e.g. timesheet/diary) plus at least one supporting utility/internet bill for 5 years."
-        },
-        D9: {
-          section: "Deductions > Gifts or donations (D9)",
-          question: "Did you make gifts or donations of $2 or more to a DGR?",
-          checkbox_when_has_data: "Yes",
-          fields: ["Organisation name (DGR)", "Amount"],
-          keep_records: "Keep donation receipts of $2 or more to a registered Deductible Gift Recipient (DGR) with no material benefit received, for 5 years."
-        }
-      }
+      mytax_mapping: FULL_MYTAX_MAPPING
     }
   };
 
@@ -155,7 +197,7 @@
     receipt_expense: {
       doc_type: "receipt_expense",
       ato_category: "D5",
-      allowed_categories: ["D3", "D4", "D5", "D9"],
+      allowed_categories: ["D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D12", "D15"],
       required_fields: ["date", "supplier_name", "total_amount", "currency"],
       fields: {
         date: { type: "date", format: "YYYY-MM-DD", label: "Invoice / Receipt Date" },
@@ -217,6 +259,77 @@
         superannuation: { type: "number", label: "Superannuation (AUD)" },
         ytd_gross: { type: "number", label: "YTD Gross (AUD)" },
         ytd_tax: { type: "number", label: "YTD Tax Withheld (AUD)" }
+      }
+    },
+    trust_distribution: {
+      doc_type: "trust_distribution",
+      ato_category: "TRUST_FUND",
+      required_fields: ["date", "fund_or_trust_name"],
+      fields: {
+        date: { type: "date", format: "YYYY-MM-DD", label: "Statement / Distribution Date" },
+        fund_or_trust_name: { type: "string", label: "Trust / Managed Fund / ETF Name" },
+        abn: { type: "string", label: "Trust / Fund ABN (11 digits)" },
+        trust_type: { type: "select", options: ["managed_fund_etf", "family_discretionary_trust", "unit_trust"], default: "managed_fund_etf", label: "Trust / Fund Type" },
+        non_primary_production_income: { type: "number", label: "Non-Primary Production Income (13U, AUD)" },
+        franked_distributions: { type: "number", label: "Franked Distributions from Trusts (13C, AUD)" },
+        franking_credits: { type: "number", label: "Franking Credits (13Q, AUD)" },
+        discount_capital_gains: { type: "number", label: "Net Capital Gain Component (18A / AMMA, AUD)" },
+        foreign_income: { type: "number", label: "Assessable Foreign Source Income (20E/20M, AUD)" },
+        foreign_income_tax_offset: { type: "number", label: "Foreign Income Tax Offset / FITO (20O, AUD)" },
+        tfn_withholding_credits: { type: "number", label: "TFN / ABN Amounts Withheld (13R, AUD)" },
+        amit_cost_base_net_amount: { type: "number", label: "AMIT Cost Base Net Adjustment (Cost base note, AUD)" }
+      }
+    },
+    cgt_disposal: {
+      doc_type: "cgt_disposal",
+      ato_category: "CGT",
+      required_fields: ["date", "asset_name", "proceeds_aud", "cost_base_aud"],
+      fields: {
+        date: { type: "date", format: "YYYY-MM-DD", label: "Disposal / Contract Date" },
+        acquisition_date: { type: "date", format: "YYYY-MM-DD", label: "Acquisition Date (for >12m 50% CGT discount)" },
+        asset_name: { type: "string", label: "Asset Name / Ticker / Property" },
+        asset_type: { type: "select", options: ["shares_etf", "crypto", "property", "other"], default: "shares_etf", label: "Asset Type" },
+        proceeds_aud: { type: "number", label: "Capital Proceeds (Sale Value, AUD)" },
+        cost_base_aud: { type: "number", label: "Cost Base (Purchase + Stamp Duty/Brokerage, AUD)" },
+        incidental_costs_aud: { type: "number", default: 0, label: "Selling / Incidental Costs (AUD)" },
+        prior_year_capital_loss_aud: { type: "number", default: 0, label: "Prior-Year Net Capital Losses Applied (AUD)" },
+        australian_resident_for_cgt: { type: "boolean", default: true, label: "Australian Tax Resident (eligible for 50% discount)?" },
+        main_residence_exempt: { type: "boolean", default: false, label: "Main Residence Exemption Applies?" }
+      }
+    },
+    rental_property: {
+      doc_type: "rental_property",
+      ato_category: "RENTAL",
+      required_fields: ["date", "property_address", "gross_rent_aud"],
+      fields: {
+        date: { type: "date", format: "YYYY-MM-DD", label: "Statement End Date" },
+        property_address: { type: "string", label: "Rental Property Address" },
+        ownership_percent: { type: "number", default: 100, label: "Your Ownership Share (%)" },
+        weeks_rented: { type: "number", label: "Weeks Rented or Genuinely Available (0-52)" },
+        gross_rent_aud: { type: "number", label: "Gross Rental Income (AUD)" },
+        interest_on_loan_aud: { type: "number", default: 0, label: "Interest on Rental Loan (AUD)" },
+        property_mgmt_fees_aud: { type: "number", default: 0, label: "Property Agent Fees & Commission (AUD)" },
+        council_water_rates_aud: { type: "number", default: 0, label: "Council & Water Rates (AUD)" },
+        insurance_strata_aud: { type: "number", default: 0, label: "Landlord Insurance & Body Corporate (AUD)" },
+        repairs_maintenance_aud: { type: "number", default: 0, label: "Repairs & Maintenance (Not Capital Improvements, AUD)" },
+        capital_works_div43_aud: { type: "number", default: 0, label: "Capital Works Deduction (Div 43, AUD)" },
+        depreciation_div40_aud: { type: "number", default: 0, label: "Plant & Equipment Depreciation (Div 40, AUD)" },
+        other_rental_expenses_aud: { type: "number", default: 0, label: "Other Deductible Rental Expenses (AUD)" }
+      }
+    },
+    foreign_income: {
+      doc_type: "foreign_income",
+      ato_category: "FOREIGN_INCOME",
+      required_fields: ["date", "source_country", "gross_foreign_amount", "currency"],
+      fields: {
+        date: { type: "date", format: "YYYY-MM-DD", label: "Income / Payment Date" },
+        source_country: { type: "string", label: "Source Country (e.g. USA, UK, Singapore)" },
+        payer_name: { type: "string", label: "Payer / Broker / Employer" },
+        income_type: { type: "select", options: ["foreign_dividends", "foreign_employment", "foreign_interest", "foreign_rental", "foreign_pension", "other"], default: "foreign_dividends", label: "Foreign Income Type" },
+        currency: { type: "string", default: "USD", label: "Currency (USD/EUR/GBP/...)" },
+        exchange_rate: { type: "number", label: "ATO Exchange Rate to AUD" },
+        gross_foreign_amount: { type: "number", label: "Gross Foreign Income (Original Currency)" },
+        foreign_tax_paid_amount: { type: "number", default: 0, label: "Foreign Tax Withheld / Paid (Original Currency)" }
       }
     },
     passport: {
@@ -643,7 +756,6 @@
       let rules = await idbGet("state", "rules");
       if (!rules) {
         rules = clone(DEFAULT_RULES);
-        // Attempt to hydrate from static /rules/ if deployed alongside web/
         for (const fy of ["FY2025-26", "FY2024-25"]) {
           try {
             const resp = await fetch(`/rules/${fy}.json`, { cache: "no-store" });
@@ -654,6 +766,23 @@
           } catch {}
         }
         await idbPut("state", "rules", rules);
+      } else {
+        // Non-destructive schema upgrade for existing browser users (preserves verified status & custom rates)
+        let rulesChanged = false;
+        for (const fy of Object.keys(rules)) {
+          const r = rules[fy];
+          r.mytax_mapping = r.mytax_mapping || {};
+          for (const [k, v] of Object.entries(FULL_MYTAX_MAPPING)) {
+            if (!r.mytax_mapping[k]) { r.mytax_mapping[k] = clone(v); rulesChanged = true; }
+          }
+          if (!Array.isArray(r.sources) || r.sources.length < FULL_ATO_SOURCES.length) {
+            r.sources = clone(FULL_ATO_SOURCES); rulesChanged = true;
+          }
+          r.rates = r.rates || {};
+          if (r.rates.cgt_discount_rate == null) { r.rates.cgt_discount_rate = 0.50; rulesChanged = true; }
+          if (r.rates.fito_no_calc_limit_aud == null) { r.rates.fito_no_calc_limit_aud = 1000.0; rulesChanged = true; }
+        }
+        if (rulesChanged) await idbPut("state", "rules", rules);
       }
       let templates = await idbGet("state", "templates");
       if (!templates) {
@@ -668,6 +797,16 @@
           } catch {}
         }
         await idbPut("state", "templates", templates);
+      } else {
+        let tplChanged = false;
+        for (const [key, def] of Object.entries(DEFAULT_TEMPLATES)) {
+          if (!templates[key]) { templates[key] = clone(def); tplChanged = true; }
+        }
+        if (templates.receipt_expense && (!templates.receipt_expense.allowed_categories || templates.receipt_expense.allowed_categories.length < 11)) {
+          templates.receipt_expense.allowed_categories = clone(DEFAULT_TEMPLATES.receipt_expense.allowed_categories);
+          tplChanged = true;
+        }
+        if (tplChanged) await idbPut("state", "templates", templates);
       }
       await this.ensureProfile("personal");
       this.initialized = true;
@@ -1286,6 +1425,64 @@
         fields.wfh_hours = this.extractNumber(text, /(?:Total\s*WFH\s*Hours|WFH\s*Hours|Hours\s*Worked\s*From\s*Home|Total\s*Hours)\s*[:\-]?\s*([\d,]+(?:\.\d+)?)/i);
         conf.wfh_hours = fields.wfh_hours != null ? 0.92 : 0.0;
         fields.has_supporting_bill = true;
+      } else if (docType === "trust_distribution") {
+        fields.fund_or_trust_name = this.extractLine(text, /(?:Fund|Trust|Issuer|Managed\s*Fund|ETF|Name)\s*[:\-]\s*([^\r\n]+)/i);
+        conf.fund_or_trust_name = fields.fund_or_trust_name != null ? 0.90 : 0.0;
+        fields.trust_type = /family|discretionary/i.test(text || "") ? "family_discretionary_trust" : (/unit\s*trust/i.test(text || "") ? "unit_trust" : "managed_fund_etf");
+        fields.non_primary_production_income = this.extractNumber(text, /(?:13U|Non[-\s]*Primary\s*Production(?:\s*Income)?)\s*[:\-]?\s*\$?\s*([\d,]+\.\d{2})/i);
+        fields.franked_distributions = this.extractNumber(text, /(?:13C|Franked\s*Distributions?)\s*[:\-]?\s*\$?\s*([\d,]+\.\d{2})/i);
+        fields.franking_credits = this.extractNumber(text, /(?:13Q|Franking\s*Credits?)\s*[:\-]?\s*\$?\s*([\d,]+\.\d{2})/i);
+        fields.discount_capital_gains = this.extractNumber(text, /(?:18A|Net\s*Capital\s*Gain|Capital\s*Gains?)\s*[:\-]?\s*\$?\s*([\d,]+\.\d{2})/i);
+        fields.foreign_income = this.extractNumber(text, /(?:20E|20M|Foreign\s*(?:Source\s*)?Income)\s*[:\-]?\s*\$?\s*([\d,]+\.\d{2})/i);
+        fields.foreign_income_tax_offset = this.extractNumber(text, /(?:20O|FITO|Foreign\s*Income\s*Tax\s*Offset)\s*[:\-]?\s*\$?\s*([\d,]+\.\d{2})/i);
+        fields.tfn_withholding_credits = this.extractNumber(text, /(?:13R|TFN\s*(?:Amounts?\s*)?Withheld)\s*[:\-]?\s*\$?\s*([\d,]+\.\d{2})/i);
+        fields.amit_cost_base_net_amount = this.extractNumber(text, /(?:AMIT\s*Cost\s*Base(?:\s*Net)?(?:\s*Adjustment|\s*Amount)?)\s*[:\-]?\s*-?\$?\s*([\d,]+\.\d{2})/i);
+      } else if (docType === "cgt_disposal") {
+        fields.asset_name = this.extractLine(text, /(?:Asset|Security|Ticker|Shares?|Crypto|Property)\s*[:\-]\s*([^\r\n]+)/i);
+        conf.asset_name = fields.asset_name != null ? 0.88 : 0.0;
+        fields.asset_type = /btc|eth|crypto|coin|usdt|sol/i.test(text || "") ? "crypto" : (/property|house|unit|land/i.test(text || "") ? "property" : "shares_etf");
+        const acqLine = this.extractLine(text, /(?:Acquisition|Purchase|Bought)\s*Date\s*[:\-]\s*([^\r\n]+)/i);
+        fields.acquisition_date = acqLine ? this.findFirstDate(acqLine) : null;
+        const dispLine = this.extractLine(text, /(?:Disposal|Sale|Contract|Sold)\s*Date\s*[:\-]\s*([^\r\n]+)/i)
+          || this.extractLine(text, /(?:^|\r?\n)\s*Date\s*[:\-]\s*([^\r\n]+)/i);
+        if (dispLine) {
+          const d = this.findFirstDate(dispLine);
+          if (d) { fields.date = d; conf.date = 0.94; }
+        }
+        fields.proceeds_aud = this.extractNumber(text, /(?:Proceeds|Sale\s*(?:Value|Price|Amount)|Disposal\s*Value)\s*[:\-]?\s*\$?\s*([\d,]+\.\d{2})/i);
+        conf.proceeds_aud = fields.proceeds_aud != null ? 0.90 : 0.0;
+        fields.cost_base_aud = this.extractNumber(text, /(?:Cost\s*Base|Purchase\s*(?:Cost|Price|Amount))\s*[:\-]?\s*\$?\s*([\d,]+\.\d{2})/i);
+        conf.cost_base_aud = fields.cost_base_aud != null ? 0.90 : 0.0;
+        fields.incidental_costs_aud = this.extractNumber(text, /(?:Brokerage|Incidental\s*Costs?|Selling\s*Costs?)\s*[:\-]?\s*\$?\s*([\d,]+\.\d{2})/i) || 0;
+        fields.prior_year_capital_loss_aud = 0;
+        fields.australian_resident_for_cgt = true;
+        fields.main_residence_exempt = false;
+      } else if (docType === "rental_property") {
+        fields.property_address = this.extractLine(text, /(?:Property(?:\s*Address)?|Address)\s*[:\-]\s*([^\r\n]+)/i);
+        conf.property_address = fields.property_address != null ? 0.88 : 0.0;
+        fields.ownership_percent = this.extractNumber(text, /(?:Ownership|Share)\s*[:\-]?\s*(\d{1,3}(?:\.\d+)?)\s*%/i) || 100;
+        fields.weeks_rented = this.extractNumber(text, /(?:Weeks\s*Rented)\s*[:\-]?\s*(\d{1,2})/i);
+        fields.gross_rent_aud = this.extractNumber(text, /(?:Gross\s*Rent(?:al\s*Income)?|Total\s*Rent)\s*[:\-]?\s*\$?\s*([\d,]+\.\d{2})/i);
+        conf.gross_rent_aud = fields.gross_rent_aud != null ? 0.92 : 0.0;
+        fields.interest_on_loan_aud = this.extractNumber(text, /(?:Loan\s*Interest|Interest\s*(?:on\s*Loan)?)\s*[:\-]?\s*\$?\s*([\d,]+\.\d{2})/i) || 0;
+        fields.property_mgmt_fees_aud = this.extractNumber(text, /(?:Management\s*Fees?|Agent\s*Fees?|Commission)\s*[:\-]?\s*\$?\s*([\d,]+\.\d{2})/i) || 0;
+        fields.council_water_rates_aud = this.extractNumber(text, /(?:Council|Water)\s*Rates?\s*[:\-]?\s*\$?\s*([\d,]+\.\d{2})/i) || 0;
+        fields.insurance_strata_aud = this.extractNumber(text, /(?:Insurance|Strata|Body\s*Corporate)\s*[:\-]?\s*\$?\s*([\d,]+\.\d{2})/i) || 0;
+        fields.repairs_maintenance_aud = this.extractNumber(text, /(?:Repairs?(?:\s*&\s*Maintenance)?)\s*[:\-]?\s*\$?\s*([\d,]+\.\d{2})/i) || 0;
+        fields.capital_works_div43_aud = this.extractNumber(text, /(?:Capital\s*Works|Div(?:ision)?\s*43)\s*[:\-]?\s*\$?\s*([\d,]+\.\d{2})/i) || 0;
+        fields.depreciation_div40_aud = this.extractNumber(text, /(?:Depreciation|Div(?:ision)?\s*40)\s*[:\-]?\s*\$?\s*([\d,]+\.\d{2})/i) || 0;
+        fields.other_rental_expenses_aud = 0;
+      } else if (docType === "foreign_income") {
+        fields.source_country = this.extractLine(text, /(?:Country|Source\s*Country|Jurisdiction)\s*[:\-]\s*([^\r\n]+)/i);
+        conf.source_country = fields.source_country != null ? 0.88 : 0.0;
+        fields.payer_name = this.extractLine(text, /(?:Payer|Broker|Employer|Company|From)\s*[:\-]\s*([^\r\n]+)/i);
+        fields.income_type = /dividend/i.test(text || "") ? "foreign_dividends" : (/salary|wages|employment/i.test(text || "") ? "foreign_employment" : (/interest/i.test(text || "") ? "foreign_interest" : "other"));
+        const mCurF = (text || "").match(/\b(USD|EUR|GBP|NZD|SGD|CAD|JPY|HKD|AUD)\b/);
+        fields.currency = mCurF ? mCurF[1] : "USD";
+        fields.exchange_rate = fields.currency === "AUD" ? 1.0 : null;
+        fields.gross_foreign_amount = this.extractNumber(text, /(?:Gross\s*(?:Foreign\s*)?(?:Income|Amount|Dividend)|Total\s*Gross)\s*[:\-]?\s*(?:USD|EUR|GBP|AUD|\$)?\s*([\d,]+\.\d{2})/i);
+        conf.gross_foreign_amount = fields.gross_foreign_amount != null ? 0.90 : 0.0;
+        fields.foreign_tax_paid_amount = this.extractNumber(text, /(?:Foreign\s*Tax(?:\s*Withheld|\s*Paid)?|Withholding\s*Tax)\s*[:\-]?\s*(?:USD|EUR|GBP|AUD|\$)?\s*([\d,]+\.\d{2})/i) || 0;
       } else {
         fields.supplier_name = this.extractLine(text, /(?:Supplier|Merchant|Organisation|Vendor|From|Company)\s*[:\-]\s*([^\r\n]+)/i);
         if (fields.supplier_name == null && hasText) {
@@ -1359,6 +1556,13 @@
         return fmt(getNullableNum(fields, "kilometres")) + "km";
       }
       if (docType === "wfh_d5") return fmt(getNullableNum(fields, "wfh_hours")) + "h";
+      if (docType === "trust_distribution") {
+        const sum = getNum(fields, "non_primary_production_income", 0) + getNum(fields, "franked_distributions", 0);
+        return fmt(sum > 0 ? sum : null);
+      }
+      if (docType === "cgt_disposal") return fmt(getNullableNum(fields, "proceeds_aud"));
+      if (docType === "rental_property") return fmt(getNullableNum(fields, "gross_rent_aud"));
+      if (docType === "foreign_income") return fmt(getNullableNum(fields, "gross_foreign_amount"));
       return fmt(getNullableNum(fields, "total_amount"));
     }
 
@@ -1465,7 +1669,7 @@
       const fy = this.determineAustralianFy(docDate, activeFy);
       await this.ensureFy(slug, fy);
 
-      const partySlug = safeSlug(fields.supplier_name || fields.employer_name || getBaseNameNoExt(originalFileName), "doc");
+      const partySlug = safeSlug(fields.supplier_name || fields.employer_name || fields.fund_or_trust_name || fields.asset_name || fields.property_address || fields.source_country || getBaseNameNoExt(originalFileName), "doc");
       const amtSlug = this.getAmountSlug(docType, fields);
       const dateSlug = docDate || todayIso();
       const redTag = sensitiveDetected ? "__REDACTED" : "";
@@ -1549,10 +1753,21 @@
     getApprovedSubfolder(cat) {
       switch (String(cat || "").toUpperCase()) {
         case "INCOME": return "income_payslips";
+        case "TRUST_FUND": return "trusts_managed_funds";
+        case "CGT": return "cgt_disposals";
+        case "RENTAL": return "rental_properties";
+        case "FOREIGN_INCOME": return "foreign_income";
         case "D1": return "D1_car";
+        case "D2": return "D2_travel";
         case "D3": return "D3_clothing";
         case "D4": return "D4_education";
+        case "D6": return "D6_low_value_pool";
+        case "D7": return "D7_interest_ded";
+        case "D8": return "D8_dividend_ded";
         case "D9": return "D9_donations";
+        case "D10": return "D10_tax_affairs";
+        case "D12": return "D12_super";
+        case "D15": return "D15_other_ded";
         default: return "D5_other_wfh";
       }
     }
@@ -1567,7 +1782,7 @@
       const ext = record.file_ext || getExt(record.stored_filename);
       const fields = record.fields || {};
       const dateSlug = fields.date || todayIso();
-      const partySlug = safeSlug(fields.supplier_name || fields.employer_name || "doc", "doc");
+      const partySlug = safeSlug(fields.supplier_name || fields.employer_name || fields.fund_or_trust_name || fields.asset_name || fields.property_address || fields.source_country || "doc", "doc");
       const amtSlug = this.getAmountSlug(record.doc_type, fields);
       const redTag = record.sensitive_redacted ? "__REDACTED" : "";
       const statusTag = targetTier === "approved" ? "approved" : (targetTier === "needs_verification" ? "verify" : "pending");
@@ -1658,8 +1873,8 @@
 
       const currency = String(fields.currency || "AUD").toUpperCase();
       const fx = getNullableNum(fields, "exchange_rate");
-      if (docType === "receipt_expense" && currency !== "AUD" && (fx === null || fx <= 0)) {
-        this.addFlag(flags, resolutions, "MISSING_EXCHANGE_RATE", "error", `Foreign currency invoice (${currency}) is missing an exchange rate to AUD.`);
+      if ((docType === "receipt_expense" || docType === "foreign_income") && currency !== "AUD" && (fx === null || fx <= 0)) {
+        this.addFlag(flags, resolutions, "MISSING_EXCHANGE_RATE", "error", `Foreign currency document (${currency}) is missing an ATO exchange rate to AUD.`);
       }
 
       const calc = {};
@@ -1704,6 +1919,156 @@
         calc.tax_withheld_aud = tax !== null ? round2(tax) : 0.0;
         calc.super_aud = sup !== null ? round2(sup) : 0.0;
         calc.formula = `Gross Pay = $${gross.toFixed(2)} | PAYG Tax Withheld = $${(tax || 0).toFixed(2)} | Super = $${(sup || 0).toFixed(2)}`;
+        calc.status = "calculated";
+        return;
+      }
+
+      // Managed Funds / ETFs / Family & Unit Trusts (Item 13 / AMMA)
+      if (docType === "trust_distribution" || atoCat === "TRUST_FUND") {
+        const npp = getNum(fields, "non_primary_production_income", 0);
+        const franked = getNum(fields, "franked_distributions", 0);
+        const fc = getNum(fields, "franking_credits", 0);
+        const cg = getNum(fields, "discount_capital_gains", 0);
+        const foreignInc = getNum(fields, "foreign_income", 0);
+        const fito = getNum(fields, "foreign_income_tax_offset", 0);
+        const tfnW = getNum(fields, "tfn_withholding_credits", 0);
+        const amit = getNum(fields, "amit_cost_base_net_amount", 0);
+        const totalAssessable = round2(npp + franked + fc + cg + foreignInc);
+
+        if (fields.trust_type === "family_discretionary_trust") {
+          this.addFlag(flags, resolutions, "FAMILY_TRUST_RESOLUTION_CHECK", "warning", "Family / Discretionary Trust: Confirm the Trustee Distribution Resolution was signed on or before 30 June and reconcile against the Trust Tax Return.");
+        }
+        if (amit !== 0) {
+          this.addFlag(flags, resolutions, "AMIT_COST_BASE_NOTE", "warning", `AMIT Cost Base Net Adjustment ($${amit.toFixed(2)} AUD): Record this adjustment on your ETF/fund cost base register for future CGT calculations.`);
+        }
+        if (fito > getNum(rates, "fito_no_calc_limit_aud", 1000.0)) {
+          this.addFlag(flags, resolutions, "FITO_OVER_1000_LIMIT", "warning", `Foreign Income Tax Offset ($${fito.toFixed(2)} AUD) exceeds $1,000 — ATO requires calculating your FITO limit.`);
+        }
+
+        calc.calculated_aud = totalAssessable;
+        calc.franking_credits_aud = round2(fc);
+        calc.fito_aud = round2(fito);
+        calc.tfn_withholding_aud = round2(tfnW);
+        calc.formula = `Assessable Trust/Fund Distribution = $${totalAssessable.toFixed(2)} AUD (13U $${npp.toFixed(2)} + 13C $${franked.toFixed(2)} + 13Q Franking Credits $${fc.toFixed(2)} + 18A CGT $${cg.toFixed(2)} + 20E Foreign $${foreignInc.toFixed(2)}) | Credits: Franking $${fc.toFixed(2)}, FITO $${fito.toFixed(2)}, TFN Withheld $${tfnW.toFixed(2)}`;
+        calc.status = "calculated";
+        return;
+      }
+
+      // Capital Gains Tax — Shares, ETFs, Crypto, Property (Item 18)
+      if (docType === "cgt_disposal" || atoCat === "CGT") {
+        const proceeds = getNullableNum(fields, "proceeds_aud");
+        const costBase = getNullableNum(fields, "cost_base_aud");
+        const incidental = getNum(fields, "incidental_costs_aud", 0);
+        const priorLoss = Math.max(0, getNum(fields, "prior_year_capital_loss_aud", 0));
+        if (proceeds === null || costBase === null) {
+          calc.calculated_aud = null;
+          calc.formula = "Missing Capital Proceeds or Cost Base (AUD).";
+          return;
+        }
+        if (fields.main_residence_exempt) {
+          this.addFlag(flags, resolutions, "CGT_MAIN_RESIDENCE_VERIFY", "warning", "Main Residence Exemption selected: confirm the property was your main residence for the entire ownership period (no rental/business use) and report exemption code in myTax.");
+          calc.calculated_aud = 0;
+          calc.capital_loss_aud = 0;
+          calc.formula = `Main Residence Exemption applied -> Net Capital Gain = $0.00 AUD (Proceeds $${proceeds.toFixed(2)} vs Cost Base $${(costBase + incidental).toFixed(2)}).`;
+          calc.status = "calculated";
+          return;
+        }
+
+        const rawGain = round2(proceeds - costBase - incidental);
+        if (rawGain < 0) {
+          const loss = Math.abs(rawGain);
+          calc.calculated_aud = 0;
+          calc.capital_loss_aud = round2(loss);
+          calc.formula = `Capital Loss = -$${loss.toFixed(2)} AUD (Proceeds $${proceeds.toFixed(2)} − Cost Base $${costBase.toFixed(2)} − Incidental $${incidental.toFixed(2)}). Capital losses cannot offset salary; carry forward to Item 18V.`;
+          calc.status = "calculated";
+          return;
+        }
+
+        let heldOver12m = false;
+        let daysHeld = null;
+        const mAcq = String(fields.acquisition_date || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        const mDisp = String(fields.date || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (mAcq && mDisp) {
+          const acqMs = Date.UTC(Number(mAcq[1]), Number(mAcq[2]) - 1, Number(mAcq[3]));
+          const dispMs = Date.UTC(Number(mDisp[1]), Number(mDisp[2]) - 1, Number(mDisp[3]));
+          daysHeld = Math.round((dispMs - acqMs) / 86400000);
+          // ATO requires strictly more than 12 months between acquisition and disposal contract dates
+          const anniversaryMs = Date.UTC(Number(mAcq[1]) + 1, Number(mAcq[2]) - 1, Number(mAcq[3]));
+          heldOver12m = dispMs > anniversaryMs;
+        } else {
+          this.addFlag(flags, resolutions, "CGT_MISSING_ACQUISITION_DATE", "warning", "Acquisition date missing — 50% CGT discount NOT applied. Enter Acquisition Date if held > 12 months.");
+        }
+
+        const afterLoss = Math.max(0, round2(rawGain - priorLoss));
+        const resident = fields.australian_resident_for_cgt !== false;
+        const discountRate = getNum(rates, "cgt_discount_rate", 0.50);
+        const discountApplies = resident && heldOver12m && afterLoss > 0;
+        const netGain = discountApplies ? round2(afterLoss * (1.0 - discountRate)) : afterLoss;
+
+        calc.calculated_aud = netGain;
+        calc.total_current_year_gain_aud = rawGain;
+        calc.capital_loss_aud = 0;
+        calc.cgt_discount_applied = discountApplies;
+        calc.formula = `Raw Gain $${rawGain.toFixed(2)} (Proceeds $${proceeds.toFixed(2)} − Cost $${(costBase + incidental).toFixed(2)})`
+          + (priorLoss > 0 ? ` − Prior Loss $${priorLoss.toFixed(2)} = $${afterLoss.toFixed(2)}` : "")
+          + (discountApplies ? ` × 50% Resident CGT Discount (held ${daysHeld} days > 12m) = $${netGain.toFixed(2)} AUD (Item 18A)` : ` (No 50% discount${daysHeld != null ? `, held ${daysHeld} days` : ""}) = $${netGain.toFixed(2)} AUD (Item 18A)`);
+        calc.status = "calculated";
+        return;
+      }
+
+      // Rental Properties (Item 21)
+      if (docType === "rental_property" || atoCat === "RENTAL") {
+        const grossRent = getNullableNum(fields, "gross_rent_aud");
+        if (grossRent === null) { calc.calculated_aud = null; calc.formula = "Missing Gross Rental Income (AUD)."; return; }
+        const ownPct = Math.min(100, Math.max(0, getNum(fields, "ownership_percent", 100)));
+        const expLoan = getNum(fields, "interest_on_loan_aud", 0);
+        const expMgmt = getNum(fields, "property_mgmt_fees_aud", 0);
+        const expRates = getNum(fields, "council_water_rates_aud", 0);
+        const expIns = getNum(fields, "insurance_strata_aud", 0);
+        const expRepairs = getNum(fields, "repairs_maintenance_aud", 0);
+        const expDiv43 = getNum(fields, "capital_works_div43_aud", 0);
+        const expDiv40 = getNum(fields, "depreciation_div40_aud", 0);
+        const expOther = getNum(fields, "other_rental_expenses_aud", 0);
+        const totalExp = round2(expLoan + expMgmt + expRates + expIns + expRepairs + expDiv43 + expDiv40 + expOther);
+        const netWhole = round2(grossRent - totalExp);
+        const netShare = round2(netWhole * (ownPct / 100.0));
+
+        if (expRepairs > 500) {
+          this.addFlag(flags, resolutions, "RENTAL_REPAIRS_VS_CAPITAL", "warning", `Repairs & maintenance ($${expRepairs.toFixed(2)}): Verify these are genuine repairs (not initial repairs or capital improvements, which must be depreciated).`);
+        }
+        const wks = getNullableNum(fields, "weeks_rented");
+        if (wks !== null && wks < 52) {
+          this.addFlag(flags, resolutions, "RENTAL_PART_YEAR_APPORTION", "warning", `Property rented/available ${wks}/52 weeks: Ensure expenses are apportioned to exclude private use periods.`);
+        }
+
+        calc.calculated_aud = netShare;
+        calc.gross_rent_share_aud = round2(grossRent * (ownPct / 100.0));
+        calc.total_rental_expenses_share_aud = round2(totalExp * (ownPct / 100.0));
+        calc.formula = `Net Rent (${ownPct}% share): (Gross $${grossRent.toFixed(2)} − Expenses $${totalExp.toFixed(2)}) × ${ownPct}% = ${netShare < 0 ? "-" : ""}$${Math.abs(netShare).toFixed(2)} AUD${netShare < 0 ? " (Net Rental Loss / Negative Gearing)" : ""}`;
+        calc.status = "calculated";
+        return;
+      }
+
+      // Foreign Source Income & FITO (Item 20)
+      if (docType === "foreign_income" || atoCat === "FOREIGN_INCOME") {
+        const grossF = getNullableNum(fields, "gross_foreign_amount");
+        if (grossF === null) { calc.calculated_aud = null; calc.formula = "Missing Gross Foreign Income."; return; }
+        const cur = String(fields.currency || "USD").toUpperCase();
+        let fxRate = 1.0;
+        if (cur !== "AUD") {
+          const fxVal = getNullableNum(fields, "exchange_rate");
+          if (fxVal === null || fxVal <= 0) { calc.calculated_aud = null; calc.formula = `Waiting for ATO exchange rate (${cur} -> AUD).`; return; }
+          fxRate = fxVal;
+        }
+        const taxF = getNum(fields, "foreign_tax_paid_amount", 0);
+        const grossAud = round2(grossF * fxRate);
+        const fitoAud = round2(taxF * fxRate);
+        if (fitoAud > getNum(rates, "fito_no_calc_limit_aud", 1000.0)) {
+          this.addFlag(flags, resolutions, "FITO_OVER_1000_LIMIT", "warning", `Foreign Income Tax Offset ($${fitoAud.toFixed(2)} AUD) exceeds $1,000 — ATO requires calculating your FITO limit.`);
+        }
+        calc.calculated_aud = grossAud;
+        calc.fito_aud = fitoAud;
+        calc.formula = `Foreign Income: ${cur} ${grossF.toFixed(2)} × FX ${fxRate} = $${grossAud.toFixed(2)} AUD | Foreign Income Tax Offset (20O) = $${fitoAud.toFixed(2)} AUD`;
         calc.status = "calculated";
         return;
       }
@@ -1770,6 +2135,9 @@
       if (atoCat === "D9") {
         if (audTotal < 2.0) this.addFlag(flags, resolutions, "D9_UNDER_2_AUD", "error", "Donations under $2 AUD are not deductible under D9.");
         if (!fields.is_dgr) this.addFlag(flags, resolutions, "D9_VERIFY_DGR", "warning", "Confirm that the recipient organisation holds Deductible Gift Recipient (DGR) status on ABN Lookup.");
+      }
+      if (atoCat === "D12") {
+        this.addFlag(flags, resolutions, "D12_NOTICE_OF_INTENT_REQUIRED", "warning", "MANDATORY (D12): You must lodge a 'Notice of Intent to Claim' with your super fund and receive written acknowledgment BEFORE lodging myTax, and stay within the concessional contributions cap.");
       }
 
       const isAsset = !!fields.is_asset;
@@ -2092,11 +2460,24 @@
       const slug = safeSlug(profile, "personal");
       const saved = (await idbGet("state", `mytax_other::${slug}::${fy}`)) || {};
       const defs = [
-        ["BANK_INTEREST", "Interest (Australian Bank Accounts)", "Check ATO pre-fill from your Australian banks in mid-August. Include joint account share."],
-        ["DIVIDENDS", "Dividends & Franking Credits", "Check registry statements (Computershare/Link) & ATO pre-fill for unfranked, franked, and franking credits."],
-        ["PRIVATE_HEALTH", "Private Health Insurance & Medicare Levy Surcharge (MLS)", "Verify hospital cover statement (pre-filled) to avoid MLS if income exceeds the ATO MLS threshold."],
-        ["HELP_HECS", "HELP / HECS / Study & Training Support Loans", "Check myGov ATO loan balance; compulsory repayment is automatically calculated on Repayment Income."],
-        ["SUPER_D12", "Personal Super Contributions (D12)", "CRITICAL: You MUST lodge a 'Notice of Intent to Claim' with your super fund and receive written acknowledgment BEFORE lodging myTax."]
+        ["RESIDENCY_STATUS", "1. Tax Residency & Part-Year Tax-Free Threshold", "Confirm Australian tax resident vs Foreign resident vs Working Holiday Maker (417/462). If you arrived/departed mid-FY, verify your exact residency start/end dates."],
+        ["GOVT_PAYMENTS", "2. Australian Government Payments & Allowances (Items 5–6)", "Check Services Australia pre-fill for JobSeeker, Youth Allowance, Austudy, Parenting Payment, or Paid Parental Leave."],
+        ["SUPER_ANNUITIES", "3. Australian Super Lump Sums & Income Streams (Items 7–8)", "Check super fund payment summaries for taxed/untaxed elements and applicable super tax offsets."],
+        ["BANK_INTEREST", "4. Interest — Australian Bank Accounts (Item 10)", "Check ATO pre-fill from Australian banks in mid-August. Declare only your share of joint accounts."],
+        ["DIVIDENDS", "5. Dividends & Franking Credits (Item 11)", "Reconcile share registry statements (Computershare/Link/Automic) & ATO pre-fill: Unfranked, Franked, Franking Credits, and TFN Withholding."],
+        ["ESS", "6. Employee Share Schemes — ESS (Item 12)", "Check employer ESS statement & ATO pre-fill for taxed-upfront or tax-deferred share/option discounts."],
+        ["TRUSTS_MANAGED_FUNDS", "7. Managed Funds, ETFs & Trust Distributions (Item 13 / AMMA)", "Pre-fill arrives late August–October. Cross-check AMMA/Trust statements (13U, 13C, 13Q, 18A, 20E/20O) and record AMIT cost base adjustments."],
+        ["SOLE_TRADER_PSI", "8. Business / Sole Trader (ABN), Gig Economy & PSI (Items 14–16)", "Declare ABN freelance, Uber/DoorDash/AirTasker income and allowable business expenses. Check Personal Services Income (PSI) & non-commercial loss rules."],
+        ["CAPITAL_GAINS", "9. Capital Gains & Losses — Shares, ETFs, Crypto, Property (Item 18)", "Verify all disposals, 50% resident discount (>12 months), and carried-forward capital losses (18V)."],
+        ["FOREIGN_INCOME_CHECK", "10. Foreign Income, Foreign Assets > $50k & FITO (Item 20)", "Australian residents must declare worldwide income (dividends, employment, overseas rental, pensions) and answer the $50,000 foreign assets question (20P)."],
+        ["RENTAL_CHECK", "11. Rental Properties & Room Rental (Item 21)", "Reconcile annual property agent statements, loan interest statements, apportionment for private use, and Div 40/Div 43 depreciation schedules."],
+        ["OTHER_INCOME", "12. Other Income (Item 24)", "Declare crypto staking/airdrops, sharing economy (Airbnb/Camplify), jury duty, ATO interest, or taxable bonuses/prizes."],
+        ["SUPER_D12", "13. Personal Super Contributions (D12)", "CRITICAL: Lodge a 'Notice of Intent to Claim' with your super fund AND receive written acknowledgment BEFORE lodging myTax. Check concessional cap."],
+        ["PRIVATE_HEALTH", "14. Private Health Insurance & Medicare Levy / MLS", "Verify hospital cover statement (pre-filled) to avoid Medicare Levy Surcharge if income exceeds the MLS threshold. If on a temporary visa without Medicare, apply for a Medicare Entitlement Statement (MES)."],
+        ["SPOUSE_DETAILS", "15. Spouse Details (Income, Age & Private Health)", "Required for MLS family threshold, Family Tax Benefit, and Spouse Super Contributions Tax Offset (up to $540)."],
+        ["TAX_OFFSETS", "16. Tax Offsets & Rebates (T1–T9)", "Check eligibility for Seniors & Pensioners (SAPTO), Spouse Super Offset, Zone/Overseas Forces, and Early Stage Investor offsets."],
+        ["HELP_HECS", "17. HELP / HECS / VSL / TSL Study & Training Loans", "Check myGov ATO loan balance; compulsory repayment is automatically calculated on Repayment Income."],
+        ["INCOME_TESTS", "18. Income Tests (IT1–IT8)", "Verify Reportable Fringe Benefits (IT1), Reportable Employer Super (IT2), Net Investment Losses (IT5/IT6), and Child Support Paid (IT7) — affects MLS, HELP & offsets."]
       ];
       return defs.map(([key, title, guidance]) => {
         const s = saved[key] || {};
@@ -2143,7 +2524,9 @@
       const records = await this.listRecords(slug, fy);
 
       let needsVerifyCount = 0, pendingReviewCount = 0, approvedCount = 0;
-      const cats = ["INCOME", "D1", "D3", "D4", "D5", "D9"];
+      const incomeCats = ["INCOME", "TRUST_FUND", "CGT", "RENTAL", "FOREIGN_INCOME"];
+      const deductionCats = ["D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D12", "D15"];
+      const cats = incomeCats.concat(deductionCats);
       const byCat = {};
       for (const c of cats) byCat[c] = [];
 
@@ -2165,11 +2548,11 @@
       const otherSections = await this.getOtherMyTaxSections(slug, fy);
       const mapping = (rule && rule.mytax_mapping) || {};
       const cards = [];
-      let totalGross = 0, totalTaxWithheld = 0, totalDeductions = 0, totalWorkRelated = 0;
+      let totalGross = 0, totalTaxWithheld = 0, totalDeductions = 0, totalWorkRelated = 0, totalFrankingCredits = 0, totalFito = 0;
 
       for (const cat of cats) {
         const catRecs = byCat[cat] || [];
-        let sumAud = 0, sumTax = 0, sumKm = 0, sumWfhHours = 0, d1Cpk = 0, d1Lb = 0;
+        let sumAud = 0, sumTax = 0, sumKm = 0, sumWfhHours = 0, d1Cpk = 0, d1Lb = 0, sumFc = 0, sumFito = 0, sumCapLoss = 0;
         const sources = [];
         for (const r of catRecs) {
           const calc = r.calculation || {};
@@ -2177,6 +2560,13 @@
           const amt = getNum(calc, "calculated_aud", 0.0);
           sumAud += amt;
           if (cat === "INCOME") sumTax += getNum(calc, "tax_withheld_aud", 0.0);
+          if (cat === "TRUST_FUND") {
+            sumFc += getNum(calc, "franking_credits_aud", 0.0);
+            sumFito += getNum(calc, "fito_aud", 0.0);
+            sumTax += getNum(calc, "tfn_withholding_aud", 0.0);
+          }
+          if (cat === "FOREIGN_INCOME") sumFito += getNum(calc, "fito_aud", 0.0);
+          if (cat === "CGT") sumCapLoss += getNum(calc, "capital_loss_aud", 0.0);
           if (cat === "D1") {
             if (calc.d1_method === "logbook") d1Lb += amt;
             else { d1Cpk += amt; sumKm += getNum(f, "kilometres", 0.0); }
@@ -2199,21 +2589,33 @@
           const kmRate = getNum(rule.rates, "cents_per_km_rate", 0.88);
           sumAud = round2(5000 * kmRate);
           extraWarning = `Total annual kilometres (${sumKm} km) exceed the 5,000 km Cents/km cap -> capped at $${sumAud.toFixed(2)}. Switch to Logbook Method if you hold a valid 12-week logbook.`;
+        } else if (cat === "CGT" && sumCapLoss > 0) {
+          extraWarning = `Capital losses recorded: $${sumCapLoss.toFixed(2)} AUD. Capital losses can only offset capital gains and carry forward to future years (Item 18V).`;
+        } else if (cat === "RENTAL" && sumAud < 0) {
+          extraWarning = `Net Rental Loss (Negative Gearing): -$${Math.abs(sumAud).toFixed(2)} AUD. Remember to also reflect Net Rental Property Loss in myTax Income Tests (IT6).`;
         }
 
-        if (cat === "INCOME") { totalGross += sumAud; totalTaxWithheld += sumTax; }
-        else {
+        if (incomeCats.includes(cat)) {
+          totalGross += sumAud;
+          totalTaxWithheld += sumTax;
+          totalFrankingCredits += sumFc;
+          totalFito += sumFito;
+        } else {
           totalDeductions += sumAud;
-          if (["D1", "D3", "D4", "D5"].includes(cat)) totalWorkRelated += sumAud;
+          if (["D1", "D2", "D3", "D4", "D5"].includes(cat)) totalWorkRelated += sumAud;
         }
 
-        const m = mapping[cat] || {};
+        const m = mapping[cat] || FULL_MYTAX_MAPPING[cat] || {};
         cards.push({
           category: cat,
+          group: incomeCats.includes(cat) ? "income" : "deduction",
           has_data: catRecs.length > 0,
           checkbox: catRecs.length > 0 ? "Yes" : "No",
           total_aud: round2(sumAud),
           tax_withheld_aud: round2(sumTax),
+          franking_credits_aud: round2(sumFc),
+          fito_aud: round2(sumFito),
+          capital_loss_aud: round2(sumCapLoss),
           total_km: round1(sumKm),
           total_wfh_hours: round1(sumWfhHours),
           record_count: catRecs.length,
@@ -2236,6 +2638,8 @@
         ready_to_lodge: rulesVerified && needsVerifyCount === 0 && pendingReviewCount === 0 && approvedCount > 0,
         total_gross_income_aud: round2(totalGross),
         total_tax_withheld_aud: round2(totalTaxWithheld),
+        total_franking_credits_aud: round2(totalFrankingCredits),
+        total_fito_aud: round2(totalFito),
         total_deductions_aud: round2(totalDeductions),
         total_work_related_expenses_aud: round2(totalWorkRelated),
         substantiation_over_300_triggered: totalWorkRelated > 300.0,

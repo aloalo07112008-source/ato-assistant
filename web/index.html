@@ -61,12 +61,28 @@
 
         <div class="doc-type-grid" id="docTypeCards">
           <button class="type-card active" data-doctype="payslip" data-cat="INCOME">
-            <span class="type-title">Payslip (Income)</span>
+            <span class="type-title">Payslip (Salary / Wages)</span>
             <span class="type-sub">Income · Gross − Tax = Net · Auto-isolates TFN/BSB</span>
           </button>
+          <button class="type-card" data-doctype="trust_distribution" data-cat="TRUST_FUND">
+            <span class="type-title">Trust / Managed Fund / ETF</span>
+            <span class="type-sub">Item 13 · AMMA / Family Trust · 13U/13C/13Q · AMIT</span>
+          </button>
+          <button class="type-card" data-doctype="cgt_disposal" data-cat="CGT">
+            <span class="type-title">Capital Gains / Crypto (CGT)</span>
+            <span class="type-sub">Item 18 · Shares, ETFs, Crypto, Property · 50% >12m</span>
+          </button>
+          <button class="type-card" data-doctype="rental_property" data-cat="RENTAL">
+            <span class="type-title">Rental Property (Item 21)</span>
+            <span class="type-sub">Rent − Loan Interest, Rates, Repairs, Div 40 &amp; 43</span>
+          </button>
+          <button class="type-card" data-doctype="foreign_income" data-cat="FOREIGN_INCOME">
+            <span class="type-title">Foreign Income &amp; FITO</span>
+            <span class="type-sub">Item 20 · Foreign Dividends, Salary, Tax Offset (20O)</span>
+          </button>
           <button class="type-card" data-doctype="receipt_expense" data-cat="D5">
-            <span class="type-title">Receipt / Expense</span>
-            <span class="type-sub">D3 · D4 · D5 · D9 · Depreciation &amp; GST Treatment</span>
+            <span class="type-title">Receipt / Deduction (D2–D15)</span>
+            <span class="type-sub">D2–D15 · Travel, Equipment, Tax Agent, Super D12</span>
           </button>
           <button class="type-card" data-doctype="car_d1" data-cat="D1">
             <span class="type-title">Car Expenses (D1)</span>
@@ -78,17 +94,24 @@
           </button>
           <button class="type-card type-card-secret" data-doctype="passport" data-cat="CONFIDENTIAL">
             <span class="type-title">Passport / Identity</span>
-            <span class="type-sub">Tier 3 · External DPAPI+AES-256 Vault</span>
+            <span class="type-sub">Tier 3 · Encrypted Vault (TFN / Passport / Bank)</span>
           </button>
         </div>
 
         <div id="expenseCatPicker" class="sub-picker hidden">
-          <label for="expenseCategorySelect">Select ATO Category for this receipt:</label>
+          <label for="expenseCategorySelect">Select ATO Deduction Category for this receipt:</label>
           <select id="expenseCategorySelect">
-            <option value="D5">D5 — Other work-related expenses (Equipment, phone, internet...)</option>
+            <option value="D5">D5 — Other work-related expenses (Equipment, phone, internet, union fees...)</option>
+            <option value="D2">D2 — Work-related travel expenses (Flights, hotel, overnight meals, tolls, parking)</option>
             <option value="D3">D3 — Work-related clothing, uniforms, protective gear &amp; laundry</option>
             <option value="D4">D4 — Work-related self-education expenses</option>
+            <option value="D6">D6 — Low-value pool deduction</option>
+            <option value="D7">D7 — Interest deductions (investment account fees / loan interest)</option>
+            <option value="D8">D8 — Dividend deductions (margin loan interest / investment advice)</option>
             <option value="D9">D9 — Gifts or donations (DGR charity, $2 or more)</option>
+            <option value="D10">D10 — Cost of managing tax affairs (Registered Tax Agent fee, ATO interest)</option>
+            <option value="D12">D12 — Personal super contributions (Notice of Intent required)</option>
+            <option value="D15">D15 — Other deductions (e.g. income protection insurance outside super)</option>
           </select>
         </div>
 
@@ -175,11 +198,22 @@
             <div class="inline-row">
               <select id="revAtoCat" class="input-sm">
                 <option value="INCOME">INCOME (Salary &amp; Wages)</option>
+                <option value="TRUST_FUND">TRUST_FUND (Managed Funds / ETFs / Trusts — Item 13)</option>
+                <option value="CGT">CGT (Capital Gains / Crypto — Item 18)</option>
+                <option value="RENTAL">RENTAL (Rental Property — Item 21)</option>
+                <option value="FOREIGN_INCOME">FOREIGN_INCOME (Foreign Income &amp; FITO — Item 20)</option>
                 <option value="D1">D1 (Car)</option>
+                <option value="D2">D2 (Work Travel)</option>
                 <option value="D3">D3 (Clothing)</option>
                 <option value="D4">D4 (Self-Education)</option>
                 <option value="D5">D5 (Other / WFH)</option>
+                <option value="D6">D6 (Low-Value Pool)</option>
+                <option value="D7">D7 (Interest Deductions)</option>
+                <option value="D8">D8 (Dividend Deductions)</option>
                 <option value="D9">D9 (Donations)</option>
+                <option value="D10">D10 (Managing Tax Affairs)</option>
+                <option value="D12">D12 (Personal Super)</option>
+                <option value="D15">D15 (Other Deductions)</option>
               </select>
             </div>
           </div>
@@ -216,20 +250,20 @@
     <section id="tab-mytax" class="tab-panel">
       <div id="mytaxReadyBanner" class="alert"></div>
       <div id="substantiationBanner" class="alert alert-warning hidden">
-        <strong>ATO $300 Total Work-Related Expense Substantiation Rule Triggered:</strong> Your approved work-related claims (D1 + D3 + D4 + D5) exceed <strong>$300 AUD</strong>. Under ATO rules, you must hold written evidence (receipts, logs, or diaries) for <strong>ALL</strong> claims, not just the portion over $300.
+        <strong>ATO $300 Total Work-Related Expense Substantiation Rule Triggered:</strong> Your approved work-related claims (D1 + D2 + D3 + D4 + D5) exceed <strong>$300 AUD</strong>. Under ATO rules, you must hold written evidence (receipts, logs, or diaries) for <strong>ALL</strong> claims, not just the portion over $300.
       </div>
 
       <div class="stats-grid">
         <div class="stat-card">
-          <span class="stat-label">Total Gross Income (Approved)</span>
+          <span class="stat-label">Total Assessable Income (Approved)</span>
           <strong id="statGross" class="stat-value">$0.00</strong>
         </div>
         <div class="stat-card">
-          <span class="stat-label">Total PAYG Tax Withheld</span>
+          <span class="stat-label">Tax Withheld &amp; Credits (PAYG/TFN)</span>
           <strong id="statTax" class="stat-value">$0.00</strong>
         </div>
         <div class="stat-card">
-          <span class="stat-label">Total Deductions D1–D9 (Approved)</span>
+          <span class="stat-label">Total Deductions D1–D15 (Approved)</span>
           <strong id="statDed" class="stat-value text-success">$0.00</strong>
         </div>
         <div class="stat-card">
@@ -241,8 +275,8 @@
       <div class="card">
         <div class="card-header">
           <div>
-            <h2>Work-Related myTax Sections (Receipt-Backed)</h2>
-            <p class="muted">Aggregates <strong>Approved (Tier 1)</strong> records only. Tick off each section once entered into myTax.</p>
+            <h2>Full ATO myTax Sections (Income, Trusts, CGT, Rental, Foreign &amp; Deductions D1–D15)</h2>
+            <p class="muted">Aggregates <strong>Approved (Tier 1)</strong> records across all ATO Individual Return labels. Tick off each section once entered into myTax.</p>
           </div>
           <button id="btnExportPackage" class="btn btn-primary">Export CSV + Tier-1 Receipts + Diaries (.ZIP)</button>
         </div>

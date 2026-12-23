@@ -464,7 +464,13 @@
         const srcHtml = (c.sources || []).length
           ? `<ul class="mytax-sources">${c.sources.map((s) => `<li><strong>${esc(s.date || "—")}</strong> · ${esc(s.filename)} → <strong>${fmtAud(s.amount_aud)}</strong><br/><span class="mono">${esc(s.formula)}</span></li>`).join("")}</ul>`
           : `<p class="muted small">No approved records in this section → Select <strong>No</strong> in myTax.</p>`;
-        const extraIncome = c.category === "INCOME" && c.has_data ? `<div class="small">PAYG Tax Withheld: <strong>${fmtAud(c.tax_withheld_aud)}</strong></div>` : "";
+        const extraIncome = c.category === "INCOME" && c.has_data
+          ? `<div class="small">PAYG Tax Withheld: <strong>${fmtAud(c.tax_withheld_aud)}</strong></div>`
+          : (c.category === "TRUST_FUND" && c.has_data
+            ? `<div class="small">Franking Credits (13Q): <strong>${fmtAud(c.franking_credits_aud)}</strong> · FITO (20O): <strong>${fmtAud(c.fito_aud)}</strong> · TFN Withheld (13R): <strong>${fmtAud(c.tax_withheld_aud)}</strong></div>`
+            : (c.category === "FOREIGN_INCOME" && c.has_data
+              ? `<div class="small">Foreign Income Tax Offset / FITO (20O): <strong>${fmtAud(c.fito_aud)}</strong></div>`
+              : ""));
         const extraWarn = c.extra_warning ? `<div class="alert alert-warning mt-8">${esc(c.extra_warning)}</div>` : "";
 
         return `<div class="mytax-card ${c.checked_done ? "done" : ""}">
