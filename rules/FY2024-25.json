@@ -1,0 +1,81 @@
+{
+  "financial_year": "FY2024-25",
+  "start_date": "2024-07-01",
+  "end_date": "2025-06-30",
+  "status": "unverified",
+  "verified_by": null,
+  "verified_at": null,
+  "last_checked": "2025-07-01",
+  "notes": "Please verify the latest rates on the official ATO website before clicking Confirm Rules. While unverified, the app will NOT calculate deductions and will flag records instead.",
+  "sources": [
+    {
+      "topic": "Work-related car expenses (Cents per km)",
+      "url": "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/deductions-you-can-claim/cars-transport-and-travel/motor-vehicle-and-car-expenses"
+    },
+    {
+      "topic": "Working from home expenses (Fixed rate method)",
+      "url": "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/deductions-you-can-claim/working-from-home-expenses"
+    },
+    {
+      "topic": "Tools, equipment and assets ($300 instant deduction threshold)",
+      "url": "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/deductions-you-can-claim/tools-equipment-and-other-assets"
+    },
+    {
+      "topic": "Gifts and donations (D9)",
+      "url": "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/deductions-you-can-claim/gifts-and-donations"
+    }
+  ],
+  "rates": {
+    "cents_per_km_rate": 0.88,
+    "cents_per_km_max_km": 5000,
+    "wfh_fixed_rate_per_hour": 0.70,
+    "instant_asset_deduction_threshold_aud": 300.00,
+    "gst_divisor": 11.0,
+    "gst_tolerance_aud": 0.05,
+    "record_keeping_years": 5
+  },
+  "mytax_mapping": {
+    "INCOME": {
+      "section": "Income statements and payment summaries",
+      "question": "You had salary, wages, allowances, tips, bonuses etc.",
+      "checkbox_when_has_data": "Yes",
+      "fields": ["Gross payments", "Total tax withheld"],
+      "keep_records": "Keep year-end payslips and verify against your Tax Ready Income Statement in myGov for at least 5 years."
+    },
+    "D1": {
+      "section": "Deductions > Work-related car expenses (D1)",
+      "question": "Did you have work-related car expenses?",
+      "checkbox_when_has_data": "Yes",
+      "fields": ["Method: Cents per kilometre", "Business kilometres (max 5,000 km)", "Total claim amount"],
+      "keep_records": "Keep written evidence showing how you worked out your work-related kilometres (excluding normal home-to-work commuting) for 5 years."
+    },
+    "D3": {
+      "section": "Deductions > Work-related clothing, laundry and dry-cleaning expenses (D3)",
+      "question": "Did you have work-related clothing, laundry or dry-cleaning expenses?",
+      "checkbox_when_has_data": "Yes",
+      "fields": ["Clothing type (Protective / Occupation-specific / Compulsory uniform)", "Amount"],
+      "keep_records": "Keep receipts for compulsory uniforms/protective clothing and a diary/basis for laundry claims for 5 years."
+    },
+    "D4": {
+      "section": "Deductions > Work-related self-education expenses (D4)",
+      "question": "Did you have work-related self-education expenses?",
+      "checkbox_when_has_data": "Yes",
+      "fields": ["Self-education category", "Expense description", "Amount"],
+      "keep_records": "Keep tuition/textbook invoices and evidence showing direct connection to your current employment for 5 years."
+    },
+    "D5": {
+      "section": "Deductions > Other work-related expenses (D5)",
+      "question": "Did you have other work-related expenses (including Working from home)?",
+      "checkbox_when_has_data": "Yes",
+      "fields": ["Description (WFH fixed rate / Equipment / Phone & Internet work %)", "Amount"],
+      "keep_records": "For WFH fixed rate: you MUST keep a full-year record of actual hours worked from home (e.g. timesheet/diary) plus at least one supporting utility/internet bill for 5 years."
+    },
+    "D9": {
+      "section": "Deductions > Gifts or donations (D9)",
+      "question": "Did you make gifts or donations of $2 or more to a DGR?",
+      "checkbox_when_has_data": "Yes",
+      "fields": ["Organisation name (DGR)", "Amount"],
+      "keep_records": "Keep donation receipts of $2 or more to a registered Deductible Gift Recipient (DGR) with no material benefit received, for 5 years."
+    }
+  }
+}
