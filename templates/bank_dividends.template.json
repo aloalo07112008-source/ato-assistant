@@ -1,0 +1,18 @@
+{
+  "doc_type": "bank_dividends",
+  "ato_category": "BANK_DIVIDENDS",
+  "naming_pattern": "{date}__INVEST__{institution_or_company}__{gross_interest_aud}__pending.{ext}",
+  "instruction_short": "Extract Australian Bank Interest (Item 10) or Share Dividend Statement (Item 11) figures including unfranked, franked, franking credits, and TFN withholding.",
+  "required_fields": ["date", "institution_or_company"],
+  "fields": {
+    "date": { "type": "date", "format": "YYYY-MM-DD", "label": "Statement / Payment Date" },
+    "institution_or_company": { "type": "string", "label": "Bank / ASX Company / Registry Name" },
+    "statement_type": { "type": "select", "options": ["bank_interest", "share_dividends"], "default": "bank_interest", "label": "Statement Type" },
+    "ownership_percent": { "type": "number", "default": 100, "label": "Your Ownership Share (% — e.g. 50% for joint)" },
+    "gross_interest_aud": { "type": "number", "default": 0, "label": "Gross Australian Bank Interest (Item 10, AUD)" },
+    "unfranked_dividends_aud": { "type": "number", "default": 0, "label": "Unfranked Dividends (Item 11S, AUD)" },
+    "franked_dividends_aud": { "type": "number", "default": 0, "label": "Franked Dividends (Item 11T, AUD)" },
+    "franking_credits_aud": { "type": "number", "default": 0, "label": "Franking Credits (Item 11U, AUD)" },
+    "tfn_withholding_aud": { "type": "number", "default": 0, "label": "TFN Amounts Withheld (10M / 11V, AUD)" }
+  }
+}

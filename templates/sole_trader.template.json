@@ -1,0 +1,20 @@
+{
+  "doc_type": "sole_trader",
+  "ato_category": "SOLE_TRADER",
+  "naming_pattern": "{date}__SOLETRADER__{business_name}__{gross_business_income_aud}__pending.{ext}",
+  "instruction_short": "Extract Sole Trader / ABN / Gig Economy (Items 14–16) gross business income and allowable business expenses. Leave missing fields null.",
+  "required_fields": ["date", "business_name", "gross_business_income_aud"],
+  "fields": {
+    "date": { "type": "date", "format": "YYYY-MM-DD", "label": "Period / Statement End Date" },
+    "business_name": { "type": "string", "label": "Business / Trading Name (or Gig Platform)" },
+    "abn": { "type": "string", "label": "Your ABN (11 digits)" },
+    "business_type": { "type": "select", "options": ["freelance_consulting", "gig_economy_uber_delivery", "trades_services", "ecommerce_retail"], "default": "freelance_consulting", "label": "Business / Activity Type" },
+    "gross_business_income_aud": { "type": "number", "label": "Gross Business Income (Excl. GST if GST-reg, AUD)" },
+    "cost_of_sales_aud": { "type": "number", "default": 0, "label": "Cost of Sales / Purchases (AUD)" },
+    "business_expenses_aud": { "type": "number", "default": 0, "label": "General Operating Expenses (Software, Ins, Phone, AUD)" },
+    "motor_vehicle_business_aud": { "type": "number", "default": 0, "label": "Business Motor Vehicle Expenses (AUD)" },
+    "home_office_business_aud": { "type": "number", "default": 0, "label": "Home Office / Occupancy Business Portion (AUD)" },
+    "gst_registered": { "type": "boolean", "default": false, "label": "Registered for GST?" },
+    "psi_applies": { "type": "boolean", "default": false, "label": "Personal Services Income (PSI) Rules Apply?" }
+  }
+}

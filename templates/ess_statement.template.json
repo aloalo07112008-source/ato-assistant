@@ -1,0 +1,15 @@
+{
+  "doc_type": "ess_statement",
+  "ato_category": "ESS",
+  "naming_pattern": "{date}__ESS__{employer_name}__{discount_amount_aud}__pending.{ext}",
+  "instruction_short": "Extract Employee Share Scheme (Item 12) statement fields: employer name, scheme type, assessable discount amount, and TFN amounts withheld.",
+  "required_fields": ["date", "employer_name", "discount_amount_aud"],
+  "fields": {
+    "date": { "type": "date", "format": "YYYY-MM-DD", "label": "Statement / Taxing Point Date" },
+    "employer_name": { "type": "string", "label": "Employer / Issuer Name" },
+    "abn": { "type": "string", "label": "Employer ABN (11 digits)" },
+    "scheme_type": { "type": "select", "options": ["tax_deferred", "taxed_upfront_eligible", "taxed_upfront_not_eligible"], "default": "tax_deferred", "label": "ESS Scheme Type" },
+    "discount_amount_aud": { "type": "number", "label": "Assessable ESS Discount Amount (Item 12, AUD)" },
+    "tfn_withholding_aud": { "type": "number", "default": 0, "label": "TFN Amounts Withheld from ESS (12C, AUD)" }
+  }
+}
