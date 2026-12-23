@@ -1,0 +1,11 @@
+# Never upload personal profiles, Windows backend scripts, or agent configs to Vercel
+profiles/
+backend/
+.agents/
+start-app.bat
+start-app.ps1
+start-app-silent.vbs
+stop-app.bat
+GEMINI.md
+.geminiignore
+.gitignore

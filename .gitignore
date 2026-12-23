@@ -1,0 +1,5 @@
+# Never commit personal tax records, backups, or confidential files to Git
+profiles/
+**/*.enc
+*.tmp_*
+.vercel
