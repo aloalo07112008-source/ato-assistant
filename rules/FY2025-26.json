@@ -54,6 +54,12 @@
     "gst_tolerance_aud": 0.05,
     "cgt_discount_rate": 0.50,
     "fito_no_calc_limit_aud": 1000.00,
+    "medicare_levy_rate": 0.02,
+    "mls_single_threshold_aud": 101000,
+    "mls_tier2_threshold_aud": 118000,
+    "mls_tier3_threshold_aud": 158000,
+    "help_min_threshold_aud": 67000,
+    "gst_registration_threshold_aud": 75000,
     "record_keeping_years": 5
   },
   "mytax_mapping": {
@@ -63,6 +69,27 @@
       "checkbox_when_has_data": "Yes",
       "fields": ["Gross payments", "Total tax withheld"],
       "keep_records": "Keep payslips and reconcile against your Tax Ready Income Statement in myGov for 5 years."
+    },
+    "BANK_DIVIDENDS": {
+      "section": "Interest (Item 10) & Dividends (Item 11)",
+      "question": "Did you earn Australian bank interest or share dividends?",
+      "checkbox_when_has_data": "Yes",
+      "fields": ["Gross interest (10L)", "Unfranked (11S)", "Franked (11T)", "Franking credits (11U)", "TFN withheld"],
+      "keep_records": "Keep annual bank interest summaries and share registry dividend statements for 5 years."
+    },
+    "ESS": {
+      "section": "Employee Share Schemes — ESS (Item 12)",
+      "question": "Did you receive discount income under an Employee Share Scheme?",
+      "checkbox_when_has_data": "Yes",
+      "fields": ["Discount from taxed-upfront or tax-deferred schemes (12D–12G)", "TFN amounts withheld (12C)"],
+      "keep_records": "Keep employer ESS statements and vesting/grant notices for 5 years after disposal."
+    },
+    "SOLE_TRADER": {
+      "section": "Business / Sole Trader (ABN) & Gig Economy (Items 14–16)",
+      "question": "Did you earn income as a sole trader, freelancer, or gig economy driver/contractor?",
+      "checkbox_when_has_data": "Yes",
+      "fields": ["Gross business income", "Business expenses", "Net business income or loss", "PSI / Non-commercial loss tests"],
+      "keep_records": "Keep all ABN invoices, platform summaries, BAS lodgements, and business expense receipts for 5 years."
     },
     "TRUST_FUND": {
       "section": "Managed funds & Trust distributions (Item 13)",
