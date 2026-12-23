@@ -1,0 +1,19 @@
+{
+  "doc_type": "cgt_disposal",
+  "ato_category": "CGT",
+  "naming_pattern": "{date}__CGT__{asset_name}__{proceeds_aud}__pending.{ext}",
+  "instruction_short": "Extract Capital Gains Tax (Item 18) disposal details for shares, ETFs, crypto, or property. Never guess cost base or dates; leave missing fields null.",
+  "required_fields": ["date", "asset_name", "proceeds_aud", "cost_base_aud"],
+  "fields": {
+    "date": { "type": "date", "format": "YYYY-MM-DD", "label": "Disposal / Contract Date" },
+    "acquisition_date": { "type": "date", "format": "YYYY-MM-DD", "label": "Acquisition Date (for >12m 50% CGT discount)" },
+    "asset_name": { "type": "string", "label": "Asset Name / Ticker / Property" },
+    "asset_type": { "type": "select", "options": ["shares_etf", "crypto", "property", "other"], "default": "shares_etf", "label": "Asset Type" },
+    "proceeds_aud": { "type": "number", "label": "Capital Proceeds (Sale Value, AUD)" },
+    "cost_base_aud": { "type": "number", "label": "Cost Base (Purchase + Stamp Duty/Brokerage, AUD)" },
+    "incidental_costs_aud": { "type": "number", "default": 0, "label": "Selling / Incidental Costs (AUD)" },
+    "prior_year_capital_loss_aud": { "type": "number", "default": 0, "label": "Prior-Year Net Capital Losses Applied (AUD)" },
+    "australian_resident_for_cgt": { "type": "boolean", "default": true, "label": "Australian Tax Resident (eligible for 50% discount)?" },
+    "main_residence_exempt": { "type": "boolean", "default": false, "label": "Main Residence Exemption Applies?" }
+  }
+}

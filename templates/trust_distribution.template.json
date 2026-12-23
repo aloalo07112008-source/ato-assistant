@@ -1,0 +1,21 @@
+{
+  "doc_type": "trust_distribution",
+  "ato_category": "TRUST_FUND",
+  "naming_pattern": "{date}__TRUST__{fund_or_trust_name}__{non_primary_production_income}__pending.{ext}",
+  "instruction_short": "Extract fields from the Managed Fund / ETF AMMA statement or Trust Distribution Statement (Item 13, 18, 20). Leave missing fields null.",
+  "required_fields": ["date", "fund_or_trust_name"],
+  "fields": {
+    "date": { "type": "date", "format": "YYYY-MM-DD", "label": "Statement / Distribution Date" },
+    "fund_or_trust_name": { "type": "string", "label": "Trust / Managed Fund / ETF Name" },
+    "abn": { "type": "string", "label": "Trust / Fund ABN (11 digits)" },
+    "trust_type": { "type": "select", "options": ["managed_fund_etf", "family_discretionary_trust", "unit_trust"], "default": "managed_fund_etf", "label": "Trust / Fund Type" },
+    "non_primary_production_income": { "type": "number", "label": "Non-Primary Production Income (13U, AUD)" },
+    "franked_distributions": { "type": "number", "label": "Franked Distributions from Trusts (13C, AUD)" },
+    "franking_credits": { "type": "number", "label": "Franking Credits (13Q, AUD)" },
+    "discount_capital_gains": { "type": "number", "label": "Net Capital Gain Component (18A / AMMA, AUD)" },
+    "foreign_income": { "type": "number", "label": "Assessable Foreign Source Income (20E/20M, AUD)" },
+    "foreign_income_tax_offset": { "type": "number", "label": "Foreign Income Tax Offset / FITO (20O, AUD)" },
+    "tfn_withholding_credits": { "type": "number", "label": "TFN / ABN Amounts Withheld (13R, AUD)" },
+    "amit_cost_base_net_amount": { "type": "number", "label": "AMIT Cost Base Net Adjustment (Cost base note, AUD)" }
+  }
+}

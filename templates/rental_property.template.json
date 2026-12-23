@@ -1,0 +1,22 @@
+{
+  "doc_type": "rental_property",
+  "ato_category": "RENTAL",
+  "naming_pattern": "{date}__RENTAL__{property_address}__{gross_rent_aud}__pending.{ext}",
+  "instruction_short": "Extract Rental Property (Item 21) annual income and expenses from real estate agent statements or loan statements. Leave missing fields null.",
+  "required_fields": ["date", "property_address", "gross_rent_aud"],
+  "fields": {
+    "date": { "type": "date", "format": "YYYY-MM-DD", "label": "Statement End Date" },
+    "property_address": { "type": "string", "label": "Rental Property Address" },
+    "ownership_percent": { "type": "number", "default": 100, "label": "Your Ownership Share (%)" },
+    "weeks_rented": { "type": "number", "label": "Weeks Rented or Genuinely Available (0-52)" },
+    "gross_rent_aud": { "type": "number", "label": "Gross Rental Income (AUD)" },
+    "interest_on_loan_aud": { "type": "number", "default": 0, "label": "Interest on Rental Loan (AUD)" },
+    "property_mgmt_fees_aud": { "type": "number", "default": 0, "label": "Property Agent Fees & Commission (AUD)" },
+    "council_water_rates_aud": { "type": "number", "default": 0, "label": "Council & Water Rates (AUD)" },
+    "insurance_strata_aud": { "type": "number", "default": 0, "label": "Landlord Insurance & Body Corporate (AUD)" },
+    "repairs_maintenance_aud": { "type": "number", "default": 0, "label": "Repairs & Maintenance (Not Capital Improvements, AUD)" },
+    "capital_works_div43_aud": { "type": "number", "default": 0, "label": "Capital Works Deduction (Div 43, AUD)" },
+    "depreciation_div40_aud": { "type": "number", "default": 0, "label": "Plant & Equipment Depreciation (Div 40, AUD)" },
+    "other_rental_expenses_aud": { "type": "number", "default": 0, "label": "Other Deductible Rental Expenses (AUD)" }
+  }
+}

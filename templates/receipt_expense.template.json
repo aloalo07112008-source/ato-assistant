@@ -1,7 +1,7 @@
 {
   "doc_type": "receipt_expense",
   "ato_category": "D5",
-  "allowed_categories": ["D3", "D4", "D5", "D9"],
+  "allowed_categories": ["D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D12", "D15"],
   "naming_pattern": "{date}__{ato_category}__{supplier_name}__{total_amount}__pending.{ext}",
   "instruction_short": "Extract only the listed fields from the invoice/receipt. Never guess; leave missing fields null. Capture GST amount, GST treatment, currency, and asset details accurately.",
   "required_fields": ["date", "supplier_name", "total_amount", "currency"],

@@ -1,0 +1,17 @@
+{
+  "doc_type": "foreign_income",
+  "ato_category": "FOREIGN_INCOME",
+  "naming_pattern": "{date}__FOREIGN__{source_country}__{gross_foreign_amount}__pending.{ext}",
+  "instruction_short": "Extract Foreign Source Income (Item 20) and Foreign Tax Paid. Convert to AUD using ATO exchange rates; leave missing fields null.",
+  "required_fields": ["date", "source_country", "gross_foreign_amount", "currency"],
+  "fields": {
+    "date": { "type": "date", "format": "YYYY-MM-DD", "label": "Income / Payment Date" },
+    "source_country": { "type": "string", "label": "Source Country (e.g. USA, UK, Singapore)" },
+    "payer_name": { "type": "string", "label": "Payer / Broker / Employer" },
+    "income_type": { "type": "select", "options": ["foreign_dividends", "foreign_employment", "foreign_interest", "foreign_rental", "foreign_pension", "other"], "default": "foreign_dividends", "label": "Foreign Income Type" },
+    "currency": { "type": "string", "default": "USD", "label": "Currency (USD/EUR/GBP/...)" },
+    "exchange_rate": { "type": "number", "label": "ATO Exchange Rate to AUD" },
+    "gross_foreign_amount": { "type": "number", "label": "Gross Foreign Income (Original Currency)" },
+    "foreign_tax_paid_amount": { "type": "number", "default": 0, "label": "Foreign Tax Withheld / Paid (Original Currency)" }
+  }
+}
