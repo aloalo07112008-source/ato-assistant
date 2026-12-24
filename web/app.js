@@ -46,6 +46,10 @@
       if (badge) badge.textContent = "v2 · Browser-Local (IndexedDB + AES-256-GCM + TOTP)";
       const importBtn = $("btnImportBackup");
       if (importBtn) importBtn.classList.remove("hidden");
+      const agyBtn = $("btnCopyAgyPrompt");
+      if (agyBtn) agyBtn.classList.add("hidden");
+      const agyHint = $("agySkillHint");
+      if (agyHint) agyHint.textContent = "Enter your own optional Gemini API key above for 1-shot image/PDF extraction, or enter/edit fields manually on the right (0 tokens).";
       const cryptoNote = $("vaultCryptoNote");
       if (cryptoNote) {
         cryptoNote.innerHTML = "Browser-local cryptography: <strong>Master Passphrase (≥ 12 chars, 200k PBKDF2-SHA256)</strong> + <strong>AES-256-GCM</strong> + <strong>RFC 6238 6-digit TOTP</strong> stored solely in your browser's isolated IndexedDB vault store (never uploaded to any server).";
@@ -337,7 +341,7 @@
     const depBox = $("revDepSchedule");
     if (calc.depreciation_schedule && calc.depreciation_schedule.length > 0) {
       depBox.innerHTML = `<div class="small"><strong>Multi-Year ATO Decline-in-Value Schedule</strong> (Diminishing Value Yr 1: <strong>${fmtAud(calc.diminishing_value_claim_aud)}</strong> vs Prime Cost Yr 1: <strong>${fmtAud(calc.prime_cost_claim_aud)}</strong>):</div>
-        <table class="dep-table">
+        <div class="dep-table-wrap"><table class="dep-table">
           <thead><tr><th>FY</th><th>Days Held</th><th>Opening Value</th><th>Decline</th><th>Work Claim</th><th>Closing Value</th></tr></thead>
           <tbody>${calc.depreciation_schedule.map((row) => `<tr>
             <td><strong>${esc(row.fy)}</strong></td>
@@ -347,7 +351,7 @@
             <td><strong>${fmtAud(row.work_claim_aud)}</strong></td>
             <td>${fmtAud(row.closing_value)}</td>
           </tr>`).join("")}</tbody>
-        </table>`;
+        </table></div>`;
       depBox.classList.remove("hidden");
     } else {
       depBox.classList.add("hidden");
@@ -557,7 +561,7 @@
           <div class="calc-label">${balLabel} (${esc(state.fy)} · Estimate Only)</div>
           <div class="calc-value" style="${balColor}">${fmtAud(Math.abs(bal))} AUD</div>
         </div>
-        <div class="small" style="text-align:right;">
+        <div class="small est-breakdown">
           <div>Taxable Income: <strong>${fmtAud(est.taxable_income_aud)}</strong> (Income ${fmtAud(est.total_assessable_income_aud)} − Deductions ${fmtAud(est.total_deductions_aud)})</div>
           <div>Base Income Tax: <strong>${fmtAud(est.base_income_tax_aud)}</strong> · LITO: <strong>−${fmtAud(est.lito_offset_aud)}</strong> · FITO: <strong>−${fmtAud(est.fito_offset_aud)}</strong></div>
           <div>Medicare Levy (2%): <strong>${fmtAud(est.medicare_levy_aud)}</strong> · MLS (${est.mls_rate_percent || 0}%): <strong>${fmtAud(est.mls_aud)}</strong> · HELP/HECS: <strong>${fmtAud(est.help_repayment_aud)}</strong></div>
